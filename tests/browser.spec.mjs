@@ -1,0 +1,208 @@
+import { test, expect } from "@playwright/test";
+import { prepare, pool, keys, users, code, rpc } from "./db-helper.mjs";
+const base = "http://127.0.0.1:54321";
+const widths = [320, 375, 390, 430, 768, 1024, 1440];
+test.beforeAll(prepare);
+test.afterAll(async () => {
+  await pool.end();
+});
+async function client(page, uid) {
+  const flags = { fail: false, expired: false };
+  const errors = [];
+  page.on("pageerror", (e) => {
+    errors.push(e.message);
+    console.error(e.message);
+  });
+  await page.route(base + "/**", async (route) => {
+    const req = route.request();
+    const send = (json, status = 200) =>
+      route.fulfill({
+        status,
+        json,
+        headers: { "access-control-allow-origin": "*" },
+      });
+    if (req.url().includes("/auth/v1/logout")) return send({});
+    if (!req.url().includes("/rest/v1/rpc/study")) return send({}, 404);
+    const { action, payload } = req.postDataJSON();
+    if (flags.fail && action === "answer") {
+      flags.fail = false;
+      return route.abort("internetdisconnected");
+    }
+    if (flags.expired)
+      return send({ message: "Expired", code: "PGRST301" }, 401);
+    try {
+      return await send(await rpc(uid, action, payload));
+    } catch (e) {
+      return send({ code: e.code, message: e.message }, 400);
+    }
+  });
+  await page.goto("/");
+  await expect(page.locator(".google")).toBeVisible();
+  const sign = async () => {
+    await page.evaluate((uid) => {
+      localStorage.setItem(
+        "sb-127-auth-token",
+        JSON.stringify({
+          access_token: "fixture",
+          refresh_token: "fixture",
+          token_type: "bearer",
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+          user: {
+            id: uid,
+            aud: "authenticated",
+            role: "authenticated",
+            app_metadata: { provider: "google" },
+          },
+        }),
+      );
+    }, uid);
+    await page.reload();
+  };
+  await sign();
+  return { flags, sign, errors };
+}
+async function sweep(page, name) {
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: width < 400 ? 670 : 960 });
+    await page.evaluate(() => document.fonts.ready);
+    const over = await page.evaluate(
+      () => document.documentElement.scrollWidth - innerWidth,
+    );
+    expect(over, name + " " + width).toBeLessThanOrEqual(0);
+    if (name === "quiz" || name === "feedback") {
+      await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+      expect(
+        await page.evaluate(
+          () =>
+            document.querySelector(".qfoot .btn").getBoundingClientRect()
+              .bottom <=
+            (innerWidth <= 650
+              ? document.querySelector(".bottomnav").getBoundingClientRect().top
+              : innerHeight),
+        ),
+      ).toBeTruthy();
+    }
+    if (process.env.SHOTS && [320, 390, 1440].includes(width))
+      await page.screenshot({
+        path: process.env.SHOTS + "/" + name + width + ".png",
+      });
+    await page.evaluate(() => scrollTo(0, 0));
+  }
+}
+async function join(page, name) {
+  await page.getByLabel("Display name").fill(name);
+  await page.getByLabel("Invitation code").fill(code);
+  await page.getByRole("checkbox").check();
+  await page.getByText("Join group", { exact: true }).click();
+  await expect(page.locator(".stats")).toBeVisible();
+}
+test("study group flows with simulated auth and PostgreSQL", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/practice");
+  await expect(page.locator(".google")).toBeVisible();
+  await sweep(page, "login");
+  const { flags, sign, errors } = await client(page, users[0]);
+  await expect(page.getByLabel("Display name")).toBeVisible();
+  await sweep(page, "join");
+  await join(page, "Reader One");
+  await expect(page.locator(".stat strong").first()).toHaveText("0");
+  await sweep(page, "home");
+  await page.locator(".hero button").first().click();
+  await expect(page.locator(".practicegrid")).toBeVisible();
+  await sweep(page, "practice");
+  await page.locator(".mixed button").click();
+  await expect(page.locator(".option")).toHaveCount(4);
+  await sweep(page, "quiz");
+  const sid = page.url().split("/").at(-1);
+  const read = () => rpc(users[0], "read", { session: sid });
+  const pick = async (ok, sid_ = page.url().split("/").at(-1)) => {
+    const s = await rpc(users[0], "read", { session: sid_ });
+    const idx = s.options.findIndex(
+      (o) => (o.id === keys.get(s.question)) === ok,
+    );
+    await page.locator(".option").nth(idx).click();
+    await expect(page.locator(".feedback")).toBeVisible();
+  };
+  flags.fail = true;
+  await page.locator(".option").first().click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  expect((await read()).feedback).toBeNull();
+  await pick(false);
+  await sweep(page, "feedback");
+  await page.reload();
+  await expect(page.locator(".wrong")).toHaveCount(1);
+  const device = await browser.newPage();
+  await client(device, users[0]);
+  await device.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect(device.locator(".wrong")).toBeVisible();
+  expect(await device.locator(".option").allTextContents()).toEqual(
+    await page.locator(".option").allTextContents(),
+  );
+  await device.close();
+  for (let i = 1; i < 10; i++) {
+    await page.locator(".qfoot .btn").click();
+    await expect(page.locator(".step")).toHaveText(i + 1 + " / 10");
+    await pick(true);
+  }
+  await page.locator(".qfoot .btn").click();
+  await expect(page.locator(".summary h2")).toHaveText("9 / 10");
+  await sweep(page, "summary");
+  await page.getByText("Retry incorrect answers").click();
+  await expect(page.locator(".step")).toHaveText("1 / 1");
+  await pick(true);
+  await page.locator(".qfoot .btn").click();
+  await expect(page.locator(".summary")).toBeVisible();
+  await page.locator(".nav").getByText("Mistakes").click();
+  await expect(page.locator(".mistakeitem")).toContainText("Learning");
+  await sweep(page, "mistakes");
+  await page.getByLabel("Filter by topic").selectOption({ index: 1 });
+  await expect(page.getByText("Review topic")).toBeVisible();
+  await expect(page.locator(".mistakeitem")).toHaveCount(1);
+  await page.getByText("Review all").click();
+  await expect(page.locator(".step")).toHaveText("1 / 1");
+  await pick(true);
+  await expect(page.locator(".feedback")).toContainText("15 XP");
+  await page.locator(".qfoot .btn").click();
+  await page.getByText("Back to dashboard").click();
+  await expect(page.locator(".reviewbox .circle")).toHaveText("0");
+  const second = await browser.newPage();
+  await client(second, users[1]);
+  await join(second, "Reader Two");
+  await second.locator(".nav").getByText("Leaderboard").click();
+  await expect(second.locator(".rankrow").first()).toContainText("115 XP");
+  await page.locator(".nav").getByText("Leaderboard").click();
+  await expect(page.locator(".rankrow")).toHaveCount(2);
+  await sweep(page, "leaderboard");
+  await page.locator(".sidefoot").click();
+  await page.getByRole("checkbox").uncheck();
+  await page.getByText("Save changes").click();
+  await expect(page.locator("dialog")).toHaveCount(0);
+  await second.reload();
+  await expect(second.locator(".rankrow")).toHaveCount(1);
+  await second.close();
+  await page.locator(".sidefoot").click();
+  await page.getByText("Sign out", { exact: true }).click();
+  await expect(page.locator(".google")).toBeVisible();
+  await sign();
+  await expect(page.locator(".stat strong").first()).toHaveText("12");
+  await page.locator(".topicrow").first().click();
+  await expect(page.locator(".step")).toBeVisible();
+  const topicLength = (
+    await rpc(users[0], "read", { session: page.url().split("/").at(-1) })
+  ).total;
+  for (let i = 1; i <= topicLength; i++) {
+    await expect(page.locator(".step")).toHaveText(i + " / " + topicLength);
+    await pick(true);
+    await page.locator(".qfoot .btn").click();
+  }
+  await expect(page.locator(".summary h2")).toHaveText(
+    topicLength + " / " + topicLength,
+  );
+  flags.expired = true;
+  await page.locator(".nav").getByText("Practice").click();
+  await expect(page.locator(".google")).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("expired");
+  expect(errors).toEqual([]);
+});

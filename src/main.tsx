@@ -11,7 +11,7 @@ import {
 import "@fontsource-variable/inter/index.css";
 import "./prototype.css";
 import "./style.css";
-import { api, call } from "./client";
+import { api, call, googleEnabled } from "./client";
 import {
   Avatar,
   Brand,
@@ -80,7 +80,12 @@ function App() {
         if (event === "SIGNED_OUT") {
           change("dashboard", true);
           setBusy(false);
-          setError("");
+          setError(
+            sessionStorage.getItem("sophia-expired")
+              ? "Your session expired. Please sign in again."
+              : "",
+          );
+          sessionStorage.removeItem("sophia-expired");
         }
         if (session) {
           setError("");
@@ -105,6 +110,13 @@ function App() {
     setBusy(true);
     setError("");
     try {
+      if (!(await googleEnabled())) {
+        setBusy(false);
+        setError(
+          "Google sign-in hasn’t been enabled yet. Please contact your study group organiser.",
+        );
+        return;
+      }
       const { error } = await api.auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo: location.origin + "/auth/callback" },
@@ -129,6 +141,7 @@ function Study() {
   const [home, setHome] = useState<Home | null>(),
     [session, setSession] = useState<Session | null>(null),
     [page, setPage] = useState(path),
+    [filter, setFilter] = useState(""),
     [mistakes, setMistakes] = useState<Mistake[]>([]),
     [editing, setEditing] = useState(false),
     [error, setError] = useState(""),
@@ -150,6 +163,7 @@ function Study() {
     setHome(h);
     setPage(dest);
     setSession(next);
+    setFilter("");
     setMistakes(items);
     setEditing(false);
   }, []);
@@ -363,12 +377,21 @@ function Study() {
             <Mistakes
               {...controls}
               items={mistakes}
+              topic={filter}
+              setTopic={(topic: string) =>
+                run(async () => {
+                  const items = await call<Mistake[]>("mistakes", { topic });
+                  setFilter(topic);
+                  setMistakes(items);
+                })
+              }
               loadMore={() =>
                 run(async () =>
                   setMistakes([
                     ...mistakes,
                     ...(await call<Mistake[]>("mistakes", {
                       offset: mistakes.length,
+                      topic: filter,
                     })),
                   ]),
                 )

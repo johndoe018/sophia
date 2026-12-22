@@ -12,6 +12,15 @@ export const api =
         },
       })
     : null;
+export async function googleEnabled() {
+  const response = await fetch(url + "/auth/v1/settings", {
+    headers: { apikey: key },
+    cache: "no-store",
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) throw Error("Sign-in unavailable");
+  return Boolean((await response.json()).external?.google);
+}
 export async function call<T>(
   action: string,
   payload: object = {},
@@ -25,6 +34,7 @@ export async function call<T>(
       .abortSignal(controller.signal);
     if (error) {
       if (status === 401 || error.message === "Sign in again.") {
+        sessionStorage.setItem("sophia-expired", "1");
         await api.auth.signOut({ scope: "local" });
         throw new Error("Your session expired. Please sign in again.");
       }

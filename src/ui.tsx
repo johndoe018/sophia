@@ -529,10 +529,17 @@ export function Mistakes({
   go,
   items,
   loadMore,
-}: { items: Mistake[]; loadMore: () => void } & Controls) {
-  const [topic, setTopic] = useState("");
+  topic,
+  setTopic,
+}: {
+  items: Mistake[];
+  loadMore: () => void;
+  topic: string;
+  setTopic: (v: string) => void;
+} & Controls) {
   const count = totals(h).review;
   const topics = h.topics.filter((t) => t.review);
+  const available = topics.find((t) => t.id === topic)?.review ?? count;
   return (
     <div className="card quizwrap">
       <div className="sectionhead">
@@ -605,9 +612,9 @@ export function Mistakes({
                 </button>
               </div>
             ))}
-          {count > items.length && (
+          {available > items.length && (
             <button className="btn secondary full" onClick={loadMore}>
-              Load more ({items.length} of {count})
+              Load more ({items.length} of {available})
             </button>
           )}
         </>
