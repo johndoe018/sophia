@@ -1,0 +1,152 @@
+.admin-link svg:last-child {
+  margin-left: auto;
+}
+.admin,
+.admin-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  font-variant-numeric: tabular-nums;
+}
+.admin-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.admin h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.admin h3 svg {
+  width: 19px;
+  flex-shrink: 0;
+}
+.admin .hero h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 500;
+  margin: 3px 0 0;
+}
+.admin h2 strong {
+  font-size: 46px;
+  line-height: 1.16;
+  letter-spacing: -2px;
+}
+.admin .visibility {
+  width: 48%;
+  position: relative;
+  z-index: 1;
+}
+.admin .split {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #e2e4e0;
+  font-size: 13px;
+}
+.admin .split b {
+  font-size: 18px;
+  color: white;
+  margin-right: 3px;
+}
+.admin .track {
+  height: 8px;
+}
+.admin .visibility .track {
+  margin-top: 10px;
+  background: #686a66;
+}
+.admin .visibility .fill {
+  background: white;
+}
+.admin dl {
+  margin: 10px 0 0;
+}
+.admin dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+}
+.admin dl div + div,
+.difficulty {
+  border-top: 1px solid var(--line);
+}
+.admin dd {
+  font-weight: 650;
+  margin: 0;
+  font-size: 18px;
+}
+.admin p {
+  margin: 6px 0 0;
+}
+.admin .difficulty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 32%) 112px;
+  gap: 22px;
+  align-items: center;
+  padding-top: 14px;
+  margin-top: 14px;
+}
+.difficulty b,
+.difficulty span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.difficulty b {
+  font-weight: 600;
+}
+.difficulty div:last-child {
+  text-align: right;
+}
+.empty-topics {
+  border-radius: 10px;
+  background: #f6f6f4;
+  margin-top: 14px;
+  padding: 15px;
+  text-align: center;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .admin,
+  .admin-grid {
+    gap: 12px;
+  }
+  .admin-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin .hero {
+    display: block;
+  }
+  .admin .visibility {
+    width: 100%;
+    margin-top: 18px;
+  }
+  .admin .difficulty {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .difficulty .track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .refresh-admin span {
+    display: none;
+  }
+  .btn.refresh-admin {
+    padding: 12px;
+    min-width: 44px;
+  }
+}
+@media (max-width: 400px) {
+  .admin .split {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .admin .split b {
+    font-size: 16px;
+  }
+}

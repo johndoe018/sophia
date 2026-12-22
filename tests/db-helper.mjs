@@ -20,7 +20,7 @@ export async function prepare() {
  if not exists(select from pg_roles where rolname='anon') then create role anon;end if;
  end $$;
  create schema auth;
- create table auth.users(id uuid primary key,email_confirmed_at timestamptz default now(),is_anonymous boolean default false);
+ create table auth.users(id uuid primary key,deleted_at timestamptz,email_confirmed_at timestamptz default now(),is_anonymous boolean default false);
  create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;`);
   for (const f of fs.readdirSync("supabase/migrations").sort())
     await sql(fs.readFileSync("supabase/migrations/" + f, "utf8"));

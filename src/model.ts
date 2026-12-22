@@ -30,6 +30,7 @@ export type Saved = {
   total: number;
 };
 export type Home = Profile & {
+  isOwner: boolean;
   topics: Topic[];
   rankings: Rank[];
   goal: number;
@@ -39,6 +40,23 @@ export type Home = Profile & {
   recent: number;
   recentCorrect: number;
   open: Saved[];
+};
+export type AdminData = {
+  asOf: string;
+  registered: number;
+  members: number;
+  listed: number;
+  remaining: number;
+  activeToday: number;
+  attempts: number;
+  correct: number;
+  minStudents: number;
+  topics: {
+    lecture: number;
+    name: string;
+    attempts: number;
+    mistakes: number;
+  }[];
 };
 export type Feedback = {
   selected: string;

@@ -7,11 +7,13 @@ import {
   Trophy,
   LoaderCircle,
   Settings2,
+  RefreshCw,
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
 import "./prototype.css";
 import "./style.css";
 import { api, call, googleEnabled } from "./client";
+import { AdminDashboard } from "./Admin";
 import {
   Avatar,
   Brand,
@@ -27,6 +29,7 @@ import {
 } from "./ui";
 import {
   totals,
+  type AdminData,
   type Home,
   type Mistake,
   type Session,
@@ -89,7 +92,15 @@ function App() {
         }
         if (session) {
           setError("");
-          if (location.pathname.startsWith("/auth")) change("dashboard", true);
+          if (location.pathname.startsWith("/auth")) {
+            change(
+              sessionStorage.getItem("sophia-open-admin")
+                ? "admin"
+                : "dashboard",
+              true,
+            );
+            sessionStorage.removeItem("sophia-open-admin");
+          }
         }
         if (
           !session &&
@@ -117,6 +128,8 @@ function App() {
         );
         return;
       }
+      if (path() === "admin") sessionStorage.setItem("sophia-open-admin", "1");
+      else sessionStorage.removeItem("sophia-open-admin");
       const { error } = await api.auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo: location.origin + "/auth/callback" },
@@ -139,6 +152,7 @@ function App() {
 }
 function Study() {
   const [home, setHome] = useState<Home | null>(),
+    [admin, setAdmin] = useState<AdminData | null>(null),
     [session, setSession] = useState<Session | null>(null),
     [page, setPage] = useState(path),
     [filter, setFilter] = useState(""),
@@ -151,9 +165,16 @@ function Study() {
   const show = useCallback(async (dest: string, push = false) => {
     const h = await call<Home | null>("home");
     if (!h) {
+      setAdmin(null);
       setHome(null);
       return;
     }
+    if (dest === "admin" && !h.isOwner) {
+      dest = "dashboard";
+      change(dest, true);
+      push = false;
+    }
+    const metrics = dest === "admin" ? await call<AdminData>("admin") : null;
     const quiz = dest.startsWith("quiz/");
     const next = quiz
       ? await call<Session>("read", { session: dest.slice(5) })
@@ -161,6 +182,7 @@ function Study() {
     const items = dest === "mistakes" ? await call<Mistake[]>("mistakes") : [];
     if (push) change(dest);
     setHome(h);
+    setAdmin(metrics);
     setPage(dest);
     setSession(next);
     setFilter("");
@@ -217,6 +239,9 @@ function Study() {
   const editor = (
     <Editor
       profile={home ?? undefined}
+      openAdmin={
+        home?.isOwner && page !== "admin" ? () => go("admin") : undefined
+      }
       error={error}
       busy={busy}
       save={(data) =>
@@ -331,7 +356,23 @@ function Study() {
             <Settings2 size={16} />
           </button>
         </aside>
-        <Shell home={home} edit={edit}>
+        <Shell
+          home={home}
+          edit={edit}
+          adminAction={
+            page === "admin" && home.isOwner && admin ? (
+              <button
+                className="btn light refresh-admin"
+                disabled={busy}
+                onClick={() => run(() => show("admin"))}
+                aria-label="Refresh dashboard"
+              >
+                <RefreshCw aria-hidden="true" className={busy ? "spin" : ""} />
+                <span>Refresh</span>
+              </button>
+            ) : undefined
+          }
+        >
           {!editing && error && (
             <div className="error" role="alert">
               {error}{" "}
@@ -371,6 +412,8 @@ function Study() {
                 })
               }
             />
+          ) : page === "admin" && home.isOwner && admin ? (
+            <AdminDashboard data={admin} group={home.group} />
           ) : page === "practice" ? (
             <Practice {...controls} />
           ) : page === "mistakes" ? (

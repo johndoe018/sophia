@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import { prepare, pool, keys, users, code, rpc } from "./db-helper.mjs";
 const base = "http://127.0.0.1:54321";
 const widths = [320, 375, 390, 430, 768, 1024, 1440];
@@ -181,10 +182,57 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   await expect(page.locator("dialog")).toHaveCount(0);
   await second.reload();
   await expect(second.locator(".rankrow")).toHaveCount(1);
+  await pool.query("insert into private.app_owner(uid) values ($1)", [
+    users[0],
+  ]);
+  await second.goto("/admin");
+  await expect(second.locator(".stats")).toBeVisible();
+  await expect(second).toHaveURL("/");
+  await second.locator(".sidefoot").click();
+  await expect(second.locator("dialog")).toBeVisible();
+  await expect(second.getByText("Admin dashboard")).toHaveCount(0);
   await second.close();
+  await page.reload();
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.locator(".mobilebrand button").click();
+  await page.getByRole("button", { name: "Admin dashboard" }).click();
+  await expect(page).toHaveURL("/admin");
+  await expect(page.locator(".admin h2")).toHaveText("2 members");
+  await expect(page.locator(".admin .split b")).toHaveText(["1", "1"]);
+  await expect(page.locator(".admin dd")).toHaveText([
+    "6",
+    "2",
+    "8",
+    "1",
+    "12",
+    "92%",
+  ]);
+  await expect(page.locator(".empty-topics")).toBeVisible();
+  const topic = (await rpc(users[0], "home")).topics.find((t) => t.seen > 0).id;
+  for (const uid of users.slice(1, 5)) {
+    if (uid !== users[1]) await rpc(uid, "join", { name: "Reader One", code });
+    const q = await rpc(uid, "start", {
+      mode: "topic",
+      topic,
+      session: randomUUID(),
+    });
+    await rpc(uid, "answer", {
+      session: q.id,
+      question: q.question,
+      option: q.options[0].id,
+    });
+  }
+  await page.getByRole("button", { name: "Refresh dashboard" }).click();
+  await expect(page.locator(".admin h2")).toHaveText("5 members");
+  await expect(page.locator(".difficulty")).toHaveCount(1);
+  await expect(page.locator(".admin")).not.toContainText("Reader One");
+  await page.reload();
+  await expect(page.locator(".admin")).toBeVisible();
+  await sweep(page, "admin");
   await page.locator(".sidefoot").click();
   await page.getByText("Sign out", { exact: true }).click();
   await expect(page.locator(".google")).toBeVisible();
+  await expect(page.locator(".admin")).toHaveCount(0);
   await sign();
   await expect(page.locator(".stat strong").first()).toHaveText("12");
   await page.locator(".topicrow").first().click();

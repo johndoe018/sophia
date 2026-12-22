@@ -17,6 +17,7 @@ const next = (s) => ask("next", { session: s.id, question: s.question });
 try {
   await prepare();
   await a.rejects(rpc(null, "home", {}, "anon"), /permission denied/);
+  await a.rejects(rpc(null, "admin", {}, "anon"), /permission denied/);
   await a.rejects(rpc(randomUUID(), "home"), /Sign in/);
   a.equal(await ask("home"), null);
   await a.rejects(ask("mistakes"), /Join/);
@@ -36,6 +37,32 @@ try {
  insert into private.group_invites(digest,group_id,expires_at,remaining) select sha256(convert_to('other','UTF8')),id,now()+interval '1 day',1 from g`);
   await rpc(w, "join", { name: "Other", listed: true, code: "other" });
   let h = await ask("home");
+  a.equal(h.isOwner, false);
+  await a.rejects(ask("admin"), /Access denied/);
+  await pool.query("insert into private.app_owner(uid) values ($1)", [u]);
+  await a.rejects(
+    pool.query("insert into private.app_owner(uid) values ($1)", [v]),
+    /duplicate key/,
+  );
+  a.equal((await ask("home")).isOwner, true);
+  await rpc(v, "edit", { name: "User 0", listed: true, isOwner: true });
+  a.equal((await rpc(v, "home")).isOwner, false);
+  await a.rejects(rpc(v, "admin", { uid: u, isOwner: true }), /Access denied/);
+  await a.rejects(rpc(w, "admin"), /Access denied/);
+  await a.rejects(rpc(x, "admin"), /Join/);
+  const { asOf, ...initial } = await ask("admin");
+  a.ok(Date.parse(asOf));
+  a.deepEqual(initial, {
+    registered: users.length,
+    members: 2,
+    listed: 2,
+    remaining: 8,
+    activeToday: 0,
+    attempts: 0,
+    correct: 0,
+    minStudents: 5,
+    topics: [],
+  });
   a.equal(h.attempts, 0);
   a.equal(h.rankings.length, 2);
   a.equal((await rpc(w, "home")).rankings.length, 1);
@@ -54,6 +81,7 @@ try {
     "private_answer_keys",
     "xp_events",
     "questions",
+    "app_owner",
   ])
     await a.rejects(
       db.query("select * from private." + t),
@@ -61,6 +89,14 @@ try {
     );
   await a.rejects(
     db.query("update private.xp_events set kind='first'"),
+    /permission denied/,
+  );
+  await a.rejects(
+    db.query("update private.app_owner set uid=$1", [v]),
+    /permission denied/,
+  );
+  await a.rejects(
+    db.query("select private.admin_metrics()"),
     /permission denied/,
   );
   await db.query("reset role");
@@ -105,6 +141,11 @@ try {
   );
   h = await ask("home");
   a.equal(h.attempts, 10);
+  const partial = await ask("admin");
+  a.equal(partial.activeToday, 1);
+  a.equal(partial.attempts, 10);
+  a.equal(partial.correct, 9);
+  a.deepEqual(partial.topics, []);
   a.equal(h.correct, 9);
   a.equal(h.achievements, 9);
   a.equal(h.rankings[0].xp, 90);
@@ -157,8 +198,48 @@ try {
   );
   await ask("edit", { name: "Renamed", listed: false });
   a.equal((await rpc(v, "home")).rankings.length, 1);
+  const hidden = await ask("admin");
+  a.equal(hidden.members - hidden.listed, 1);
+  await pool.query(
+    "update private.limits set started=now()-interval '1 hour' where uid=$1 and kind='invite'",
+    [x],
+  );
+  const topic = h.topics.find((t) => t.name === first.topic).id;
+  for (const id of [w, v, x, users[4], users[5]]) {
+    if (id !== v && id !== w)
+      await rpc(id, "join", { name: "Private", code, listed: false });
+    const quiz = await rpc(id, "start", {
+      mode: "topic",
+      topic,
+      session: randomUUID(),
+    });
+    await rpc(id, "answer", args(quiz, false));
+    if (id !== users[5]) a.deepEqual((await ask("admin")).topics, []);
+  }
+  await pool.query(
+    "update private.question_attempts set created_at=date_trunc('day',now(),'Asia/Almaty')-interval '1 second' where uid=$1",
+    [v],
+  );
+  const metrics = await ask("admin");
+  a.equal(metrics.members, 5);
+  a.equal(metrics.activeToday, 4);
+  a.equal(metrics.listed, 1);
+  a.equal(metrics.attempts, hidden.attempts + 4);
+  a.equal(metrics.correct, hidden.correct);
+  a.equal(metrics.topics.length, 1);
+  a.equal(metrics.topics[0].name, first.topic);
+  a.ok(!JSON.stringify(metrics).includes("Private"));
+  await pool.query(
+    "update private.group_invites set expires_at=now()-interval '1 day'",
+  );
+  a.equal((await ask("admin")).remaining, 0);
+  console.log(
+    "PASS owner access, group totals, activity cutoff and topic privacy",
+  );
   await ask("delete", { confirm: true });
   await a.rejects(ask("home"), /Sign in/);
+  a.equal((await pool.query("select * from private.app_owner")).rowCount, 0);
+  await a.rejects(rpc(v, "admin"), /Access denied/);
   a.equal(
     (
       await pool.query(

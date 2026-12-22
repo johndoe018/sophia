@@ -5,6 +5,7 @@ import {
   XCircle,
   X,
   LockKeyhole,
+  ShieldCheck,
   UsersRound,
   LogOut,
   ChevronRight,
@@ -109,6 +110,7 @@ export function Login({
 }
 type EditProps = {
   profile?: Profile;
+  openAdmin?: () => void;
   save: (p: object) => void;
   logout: () => void;
   remove: () => void;
@@ -118,6 +120,7 @@ type EditProps = {
 };
 export function Editor({
   profile,
+  openAdmin,
   save,
   logout,
   remove,
@@ -143,6 +146,16 @@ export function Editor({
         )}
       </div>
       <ErrorBox error={error} />
+      {openAdmin && (
+        <button
+          className="btn secondary full admin-link"
+          onClick={openAdmin}
+          disabled={busy}
+        >
+          <ShieldCheck aria-hidden="true" /> Admin dashboard{" "}
+          <ChevronRight aria-hidden="true" />
+        </button>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -750,10 +763,12 @@ export function Shell({
   children,
   home,
   edit,
+  adminAction,
 }: {
   children: ReactNode;
   home: Home;
   edit: () => void;
+  adminAction?: ReactNode;
 }) {
   return (
     <main>
@@ -765,22 +780,30 @@ export function Shell({
       </div>
       <header className="top">
         <div>
-          <div className="eyebrow">Philosophy / Final preparation</div>
+          <div className="eyebrow">
+            {adminAction
+              ? "Philosophy / Owner only"
+              : "Philosophy / Final preparation"}
+          </div>
           <h1>
-            {location.pathname.includes("/quiz/")
-              ? "Practice questions"
-              : (
-                  {
-                    "/mistakes": "Review mistakes",
-                    "/leaderboard": "Group leaderboard",
-                    "/practice": "Practice questions",
-                  } as Record<string, string>
-                )[location.pathname] || "Your dashboard"}
+            {adminAction
+              ? "Admin dashboard"
+              : location.pathname.includes("/quiz/")
+                ? "Practice questions"
+                : (
+                    {
+                      "/mistakes": "Review mistakes",
+                      "/leaderboard": "Group leaderboard",
+                      "/practice": "Practice questions",
+                    } as Record<string, string>
+                  )[location.pathname.replace(/\/$/, "")] || "Your dashboard"}
           </h1>
         </div>
-        <span className="pill">
-          <UsersRound size={15} /> {home.group}
-        </span>
+        {adminAction ?? (
+          <span className="pill">
+            <UsersRound size={15} /> {home.group}
+          </span>
+        )}
       </header>
       {children}
     </main>

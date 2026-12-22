@@ -23,6 +23,12 @@ Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` before d
 4. The first correct answer to a new question masters it. A miss resets recovery. One subsequent correct answer moves the question to Learning. To finish, answer correctly in a separate mistake review or retry. A further miss restarts recovery.
 5. First correct earns 10 XP once. Completed recovery earns 15 XP once. A repeat cycle earns nothing further. All-time ranking uses XP, current mastery, account creation time and a stable internal identifier. Other users see nickname, rank, XP and mastery only. The group goal counts each member’s first mastery of each question once, including private members. Deleting an account removes its contribution.
 
+## Owner dashboard
+
+The owner opens **Your profile → Admin dashboard** or visits `/admin`. The dashboard counts verified accounts across the site and shows membership, leaderboard visibility, remaining valid invitation uses and study activity for the owner’s group. Active today counts distinct members who submitted an answer since midnight in Almaty. Accuracy includes practice and review attempts. A lecture appears in the difficulty list after five distinct group members have answered questions in it. The report contains only aggregate results.
+
+On a new installation, access starts disabled. Once the owner joins, independently verify their account in Supabase Authentication. In a privileged database session, insert that account’s Auth UUID into `private.app_owner(uid)`. The database allows one owner. Deleting the membership revokes access. Display names, invitation codes and leaderboard settings never grant access. Keep the assignment out of migrations and client code.
+
 ## Privacy boundary
 
 Only the invoker function `public.study` is exposed. It calls an authenticated dispatcher with a fixed search path. All app tables live in the unexposed `private` schema with row security, revoked client grants and no direct client writes. Answer keys, invite digests and XP awards stay in PostgreSQL. Never expose the private schema through the Data API. Every group on one installation shares its course catalogue. Use separate projects for unrelated courses.
