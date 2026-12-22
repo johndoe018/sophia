@@ -1,0 +1,8 @@
+private/
+.env*
+.git/
+node_modules/
+docs/
+tests/
+supabase/
+scripts/

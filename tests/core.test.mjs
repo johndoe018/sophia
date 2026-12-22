@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { focus, percent, totals } from "../src/model.ts";
+import { validate } from "../scripts/bank.mjs";
+const topics = [
+  { lecture: 1, seen: 0, total: 10, review: 0, mastered: 0 },
+  { lecture: 2, seen: 8, total: 10, review: 1, mastered: 7 },
+];
+test("zero and rounded accuracy", () => {
+  assert.equal(percent(1, 0), 0);
+  assert.equal(percent(2, 3), 67);
+});
+test("prioritise review, otherwise low mastery", () => {
+  assert.equal(focus(topics).lecture, 2);
+  assert.equal(focus(topics.map((t) => ({ ...t, review: 0 }))).lecture, 1);
+  assert.equal(focus([]), undefined);
+});
+test("mastery counts and rank", () =>
+  assert.deepEqual(
+    totals({
+      topics,
+      attempts: 10,
+      correct: 4,
+      rankings: [{ mine: true, place: 2 }],
+    }),
+    { review: 1, mastered: 7, total: 20, accuracy: 40, place: 2 },
+  ));
+const options = ["north", "east", "south", "west"].map((label) => ({
+  label,
+  id: crypto.randomUUID(),
+}));
+const t = { id: "L01", lecture: 1, name: "Unit", file: "fixture", pages: 2 };
+const q = {
+  id: "Q1",
+  lecture: 1,
+  topic: "L01",
+  prompt: "Direction?",
+  source: t.file,
+  page: 1,
+  anchor: "north",
+  difficulty: "easy",
+  explanation: "Test",
+  answer: options[0].id,
+  options,
+};
+test("validator checks references and stable IDs", () => {
+  const check = (x) =>
+    validate(
+      { topics: [t], questions: [{ ...q, ...x }] },
+      { 1: { file: "fixture", slides: ["north", "south"] } },
+    );
+  check({});
+  for (const changes of [
+    { anchor: "absent" },
+    { page: 2 },
+    { answer: "invalid" },
+    { options: [...options, options[0]] },
+    { explanation: "" },
+    { difficulty: "unrated" },
+  ])
+    assert.throws(() => check(changes));
+});
