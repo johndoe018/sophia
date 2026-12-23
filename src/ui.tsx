@@ -1,10 +1,19 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { applyTheme, type Theme } from "./theme";
 import {
   ArrowRight,
   CheckCircle2,
   XCircle,
   Eye,
   EyeOff,
+  Sun,
+  Moon,
   X,
   LockKeyhole,
   ShieldCheck,
@@ -131,6 +140,12 @@ export function Editor({
   close,
 }: EditProps) {
   const [confirm, setConfirm] = useState(false);
+  const [theme, setTheme] = useState<Theme>(profile?.theme ?? "light");
+  useLayoutEffect(() => {
+    if (!profile) return;
+    applyTheme(theme);
+    return () => applyTheme(profile.theme);
+  }, [profile, theme]);
   const listed = profile?.listed ?? true;
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -167,6 +182,7 @@ export function Editor({
             name: f.get("name"),
             code: f.get("code"),
             listed: f.get("listed") === "show",
+            ...(profile && theme !== profile.theme ? { theme } : {}),
           });
         }}
       >
@@ -194,6 +210,33 @@ export function Editor({
               placeholder="Enter your group code"
             />
           </label>
+        )}
+        {profile && (
+          <fieldset className="rank-choice appearance" disabled={busy}>
+            <legend>Appearance</legend>
+            <div>
+              <label>
+                <input
+                  type="radio"
+                  name="theme"
+                  value="light"
+                  checked={theme === "light"}
+                  onChange={() => setTheme("light")}
+                />
+                <Sun size={17} aria-hidden="true" /> Light
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="theme"
+                  value="dark"
+                  checked={theme === "dark"}
+                  onChange={() => setTheme("dark")}
+                />
+                <Moon size={17} aria-hidden="true" /> Dark
+              </label>
+            </div>
+          </fieldset>
         )}
         <fieldset className="rank-choice">
           <legend>Nickname and score on the group leaderboard</legend>

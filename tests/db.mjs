@@ -38,6 +38,23 @@ try {
  insert into private.group_invites(digest,group_id,expires_at,remaining) select sha256(convert_to('other','UTF8')),id,now()+interval '1 day',1 from g`);
   await rpc(w, "join", { name: "Other", listed: true, code: "other" });
   let h = await ask("home");
+  a.equal(h.theme, "light");
+  const preferences = { name: h.name, listed: h.listed };
+  await ask("edit", { ...preferences, theme: "dark", uid: v });
+  a.equal((await ask("home")).theme, "dark");
+  a.equal((await rpc(v, "home")).theme, "light");
+  a(!JSON.stringify((await rpc(v, "home")).rankings).includes("theme"));
+  await ask("edit", preferences);
+  await a.rejects(
+    ask("edit", { ...preferences, theme: "other" }),
+    /Light or Dark/,
+  );
+  a.equal((await ask("home")).theme, "dark");
+  await ask("edit", { ...preferences, theme: "light" });
+  a.equal((await ask("home")).theme, "light");
+  console.log(
+    "PASS account-specific themes, default, validation and older clients",
+  );
   a.equal(h.isOwner, false);
   await a.rejects(ask("admin"), /Access denied/);
   await a.rejects(ask("admin_members"), /Access denied/);

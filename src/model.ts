@@ -1,3 +1,5 @@
+import type { Theme } from "./theme";
+
 export type Topic = {
   id: string;
   lecture: number;
@@ -21,7 +23,12 @@ export type Mistake = {
   wrong: number;
   state: "learning" | "needs_review";
 };
-export type Profile = { name: string; listed: boolean; group: string };
+export type Profile = {
+  name: string;
+  listed: boolean;
+  group: string;
+  theme: Theme;
+};
 export type Saved = {
   id: string;
   mode: string;

@@ -1,0 +1,269 @@
+/* Keep all overrides scoped so the default light palette stays unchanged. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  background: var(--bg);
+  --bg: #101113;
+  --ink: #f1f1f0;
+  --muted: #a7a9af;
+  --line: #303135;
+  --green: #83dbae;
+  --red: #ff9797;
+  --surface: #1b1c1f;
+  --edge: inset 0 0 0 1px #ffffff0d;
+}
+:root[data-theme="dark"] body {
+  background: var(--bg);
+  color: var(--ink);
+}
+:root[data-theme="dark"] aside,
+:root[data-theme="dark"] .bottomnav {
+  background: #161719;
+  border-color: #2d2e31;
+}
+:root[data-theme="dark"] aside {
+  border-right: 1px solid #ffffff0b;
+}
+:root[data-theme="dark"] .brand,
+:root[data-theme="dark"] .mobilebrand {
+  color: #faf9f6;
+}
+:root[data-theme="dark"] .brand small {
+  color: #989ba1;
+}
+:root[data-theme="dark"] .nav button,
+:root[data-theme="dark"] .bottomnav button {
+  color: #adaeb5;
+}
+:root[data-theme="dark"] .nav button.active {
+  color: #17181a;
+  background: #f1f1ef;
+}
+:root[data-theme="dark"] .nav button.active .count {
+  color: #19191b;
+}
+:root[data-theme="dark"] .bottomnav button.active {
+  color: #fcfcfa;
+}
+:root[data-theme="dark"] .sidefoot b {
+  color: var(--ink);
+}
+:root[data-theme="dark"] .avatar {
+  background: #313236;
+  color: #f0f0ee;
+  box-shadow: var(--edge);
+}
+:root[data-theme="dark"] .pill {
+  color: #cecfd2;
+  background: var(--surface);
+  border-color: #303135;
+}
+:root[data-theme="dark"] .hero {
+  background: linear-gradient(111deg, #292a2e 0%, #26272a 57%, #222326);
+  box-shadow: inset 0 0 0 1px #ffffff12;
+}
+:root[data-theme="dark"] .hero:after {
+  border-color: #ffffff19;
+  box-shadow:
+    0 0 0 35px #ffffff09,
+    0 0 0 70px #ffffff07,
+    0 0 0 105px #ffffff04;
+  right: 38px;
+  top: -115px;
+}
+:root[data-theme="dark"] .hero p,
+:root[data-theme="dark"] .hero .eyebrow {
+  color: #c0c1c7;
+}
+:root[data-theme="dark"] .hero h2 {
+  color: #fafaf8;
+}
+:root[data-theme="dark"] .btn,
+:root[data-theme="dark"] .btn.light {
+  background: #efefed;
+  color: #17181a;
+}
+:root[data-theme="dark"] .btn.outline {
+  background: transparent;
+  color: #eee;
+  border-color: #ffffff36;
+}
+:root[data-theme="dark"] .btn.secondary {
+  color: #efefed;
+  background: #2d2e32;
+  box-shadow: inset 0 0 0 1px #ffffff09;
+}
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] dialog,
+:root[data-theme="dark"] .welcome {
+  background: var(--surface);
+  box-shadow:
+    var(--edge),
+    0 4px 14px -8px #0002;
+  color: var(--ink);
+}
+:root[data-theme="dark"] .card.stat strong {
+  color: #f8f8f6;
+}
+:root[data-theme="dark"] .track {
+  background: #333439;
+}
+:root[data-theme="dark"] .fill {
+  background: #dfdfdf;
+}
+:root[data-theme="dark"] .circle {
+  background: #313236;
+}
+:root[data-theme="dark"] .pct,
+:root[data-theme="dark"] .linkbtn {
+  color: #d3d4d8;
+}
+:root[data-theme="dark"] .me {
+  background: #2b2c30;
+}
+:root[data-theme="dark"] .me .avatar {
+  background: #efefed;
+  color: #191a1c;
+}
+:root[data-theme="dark"] .rankrow {
+  border-color: #ffffff0e;
+}
+:root[data-theme="dark"] .rankrow:last-child {
+  border-color: transparent;
+}
+:root[data-theme="dark"] .notice,
+:root[data-theme="dark"] .feedback,
+:root[data-theme="dark"] .summary .stat,
+:root[data-theme="dark"] .empty-topics,
+:root[data-theme="dark"] .member-list thead th {
+  background: #25262a;
+}
+:root[data-theme="dark"] .option {
+  background: #1e1f22;
+  color: var(--ink);
+  border-color: #393a40;
+}
+:root[data-theme="dark"] .option .letter {
+  background: #303135;
+  color: #e4e5e6;
+}
+:root[data-theme="dark"] .option.correct {
+  background: #19352c;
+  border-color: #467e65;
+  color: #e3faef;
+}
+:root[data-theme="dark"] .option.correct .letter {
+  background: #2d5948;
+  color: #adf7d3;
+}
+:root[data-theme="dark"] .option.wrong {
+  background: #3a2226;
+  border-color: #8d5056;
+  color: #fee8e7;
+}
+:root[data-theme="dark"] .option.wrong .letter {
+  background: #653439;
+  color: #ffbdbc;
+}
+:root[data-theme="dark"] .feedback {
+  color: #e0e0e2;
+  line-height: 1.48;
+}
+:root[data-theme="dark"] .feedback b {
+  margin-bottom: 6px;
+}
+:root[data-theme="dark"] .feedback p {
+  margin: 10px 0 1px;
+}
+:root[data-theme="dark"] .linkbtn.danger {
+  color: var(--red);
+}
+:root[data-theme="dark"] dialog::backdrop {
+  background: #050508ad;
+  backdrop-filter: blur(4px);
+}
+:root[data-theme="dark"] .editor .rank-choice > div {
+  background: #111215;
+  box-shadow: var(--edge);
+}
+:root[data-theme="dark"] .editor .rank-choice label:has(:checked) {
+  background: #34353a;
+  box-shadow:
+    inset 0 0 0 1px #ffffff14,
+    0 1px 4px #0004;
+}
+:root[data-theme="dark"] input:not([type="radio"]),
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] .member-tools select {
+  background: #151619;
+  color: var(--ink);
+  border-color: #3c3d42;
+}
+:root[data-theme="dark"] input::placeholder {
+  color: #90939a;
+}
+:root[data-theme="dark"] .profile-privacy summary {
+  color: #c5c6ca;
+}
+:root[data-theme="dark"] .mast {
+  background: linear-gradient(132deg, #2b2c30, #242529);
+  border-bottom: 1px solid #ffffff10;
+}
+:root[data-theme="dark"] .admin .visibility .track {
+  background: #515258;
+}
+:root[data-theme="dark"] .admin .visibility .fill {
+  background: #efefed;
+}
+:root[data-theme="dark"] .member-list thead th {
+  color: var(--muted);
+}
+@media (max-width: 650px) {
+  :root[data-theme="dark"] .hero:after {
+    right: -90px;
+    top: -95px;
+  }
+  :root[data-theme="dark"] .bottomnav {
+    background: #191a1d;
+    border-color: #36373a;
+  }
+  :root[data-theme="dark"] .bottomnav button.active svg {
+    stroke-width: 2.1;
+  }
+}
+@media (min-width: 1001px) {
+  :root[data-theme="dark"] .topicrow {
+    padding-block: 6px;
+    min-height: 49px;
+  }
+}
+
+:root[data-theme="dark"] .nav button:not(.active):hover,
+:root[data-theme="dark"] .topicrow:hover,
+:root[data-theme="dark"] .saved button:hover,
+:root[data-theme="dark"] .sidefoot:hover,
+:root[data-theme="dark"] .member-list tbody tr:hover {
+  background: #28292d;
+}
+:root[data-theme="dark"] .waiting {
+  background: var(--surface);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .error {
+  background: #3a2226;
+  color: #ffbdbc;
+}
+:root[data-theme="dark"] .error .btn.delete {
+  background: var(--red);
+  color: #231013;
+}
+:root[data-theme="dark"] .error .linkbtn {
+  color: inherit;
+}
+:root[data-theme="dark"] button:focus-visible,
+:root[data-theme="dark"] input:focus-visible,
+:root[data-theme="dark"] select:focus-visible,
+:root[data-theme="dark"] .rank-choice label:has(:focus-visible),
+:root[data-theme="dark"] .profile-privacy summary:focus-visible,
+:root[data-theme="dark"] .member-list:focus-visible {
+  outline-color: var(--green);
+}

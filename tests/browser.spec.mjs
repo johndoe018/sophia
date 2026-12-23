@@ -92,6 +92,18 @@ async function sweep(page, name) {
 }
 const visibilityChoice = (page, name) =>
   page.getByRole("radio", { name, exact: true });
+async function expectTheme(page, theme) {
+  const dark = theme === "dark";
+  await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    dark ? "rgb(16, 17, 19)" : "rgb(239, 239, 238)",
+  );
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+    "content",
+    dark ? "#101113" : "#efefee",
+  );
+}
 async function join(page, name, hidden = false) {
   await page.getByLabel("Display name").fill(name);
   await page.getByLabel("Invitation code").fill(code);
@@ -107,6 +119,7 @@ test("study group flows with simulated auth and PostgreSQL", async ({
 }) => {
   await page.goto("/practice");
   await expect(page.locator(".google")).toBeVisible();
+  await expectTheme(page, "light");
   await sweep(page, "login");
   const { flags, sign, errors } = await client(page, users[0]);
   await expect(page.getByLabel("Display name")).toBeVisible();
@@ -120,6 +133,24 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   expect((await rpc(users[0], "home")).listed).toBe(true);
   await expect(page.locator(".stat strong").first()).toHaveText("0");
   await sweep(page, "home");
+  await page.locator(".sidefoot").click();
+  await expect(visibilityChoice(page, "Light")).toBeChecked();
+  await visibilityChoice(page, "Dark").check();
+  await expectTheme(page, "dark");
+  await page.keyboard.press("Escape");
+  await expectTheme(page, "light");
+  expect((await rpc(users[0], "home")).theme).toBe("light");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator(".mobilebrand button").click();
+  await visibilityChoice(page, "Dark").check();
+  await sweep(page, "dark-profile");
+  await page.getByText("Save changes").click();
+  await expect(page.locator("dialog")).toHaveCount(0);
+  await expectTheme(page, "dark");
+  expect(await page.evaluate(() => localStorage.getItem("sophia-theme"))).toBe(
+    "dark",
+  );
+  await sweep(page, "dark-home");
   await page.locator(".hero button").first().click();
   await expect(page.locator(".practicegrid")).toBeVisible();
   await sweep(page, "practice");
@@ -144,9 +175,19 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   await sweep(page, "feedback");
   await page.reload();
   await expect(page.locator(".wrong")).toHaveCount(1);
+  await expectTheme(page, "dark");
+  await expect(page.locator(".option.wrong")).toHaveCSS(
+    "background-color",
+    "rgb(58, 34, 38)",
+  );
+  await expect(page.locator(".option.correct")).toHaveCSS(
+    "background-color",
+    "rgb(25, 53, 44)",
+  );
   const device = await browser.newPage();
   await client(device, users[0]);
   await device.getByRole("button", { name: "Resume", exact: true }).click();
+  await expectTheme(device, "dark");
   await expect(device.locator(".wrong")).toBeVisible();
   expect(await device.locator(".option").allTextContents()).toEqual(
     await page.locator(".option").allTextContents(),
@@ -181,6 +222,7 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   const second = await browser.newPage();
   await client(second, users[1]);
   await join(second, "Reader Two", true);
+  await expectTheme(second, "light");
   expect((await rpc(users[1], "home")).listed).toBe(false);
   expect((await rpc(users[0], "home")).rankings).toHaveLength(1);
   await second.reload();
@@ -215,6 +257,7 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   await page.setViewportSize({ width: 390, height: 780 });
   await page.locator(".mobilebrand button").click();
   await expect(visibilityChoice(page, "Hide")).toBeChecked();
+  await expect(visibilityChoice(page, "Dark")).toBeChecked();
   await page.getByRole("button", { name: "Admin dashboard" }).click();
   await expect(page).toHaveURL("/admin");
   await expect(page.locator(".admin h2")).toHaveText("2 members");
@@ -295,8 +338,19 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   await page.getByText("Sign out", { exact: true }).click();
   await expect(page.locator(".google")).toBeVisible();
   await expect(page.locator(".admin")).toHaveCount(0);
+  await expectTheme(page, "dark");
   await sign();
   await expect(page.locator(".stat strong").first()).toHaveText("12");
+  await expectTheme(page, "dark");
+  await page.locator(".sidefoot").click();
+  await visibilityChoice(page, "Light").check();
+  await page.getByText("Save changes").click();
+  await expect(page.locator("dialog")).toHaveCount(0);
+  await expectTheme(page, "light");
+  expect((await rpc(users[0], "home")).theme).toBe("light");
+  await page.reload();
+  await expect(page.locator(".stats")).toBeVisible();
+  await expectTheme(page, "light");
   await page.locator(".topicrow").first().click();
   await expect(page.locator(".step")).toBeVisible();
   const topicLength = (

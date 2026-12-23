@@ -206,6 +206,9 @@ input {
   font-weight: 600;
   font-size: 13px;
 }
+.rank-choice.appearance {
+  margin: 14px 0 16px;
+}
 .rank-choice > div {
   display: flex;
   gap: 4px;

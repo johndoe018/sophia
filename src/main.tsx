@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   BookOpen,
@@ -14,6 +20,8 @@ import "./prototype.css";
 import "./style.css";
 import { api, call, googleEnabled } from "./client";
 import { AdminDashboard } from "./Admin";
+import "./dark.css";
+import { restoreProfileTheme } from "./theme";
 import {
   Avatar,
   Brand,
@@ -162,6 +170,10 @@ function Study() {
     [busy, setBusy] = useState(false);
   const lock = useRef(false),
     pending = useRef<string | null>(null);
+  const savedTheme = home?.theme;
+  useLayoutEffect(() => {
+    if (savedTheme) restoreProfileTheme(savedTheme);
+  }, [savedTheme]);
   const show = useCallback(async (dest: string, push = false) => {
     const h = await call<Home | null>("home");
     if (!h) {
