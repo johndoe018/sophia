@@ -60,3 +60,34 @@ test("validator checks references and stable IDs", () => {
   ])
     assert.throws(() => check(changes));
 });
+
+test("five-choice imports require a complete and distinct translation", () => {
+  const labels = ["Солтүстік", "Шығыс", "Оңтүстік", "Батыс", "Орталық"];
+  const translated = {
+    ...q,
+    promptKk: "Бағытты таңдаңыз.",
+    explanationKk: "Бағыт солтүстікті көрсетеді.",
+    options: [...options, { id: crypto.randomUUID(), label: "center" }].map(
+      (o, i) => ({ ...o, labelKk: labels[i] }),
+    ),
+  };
+  const check = (x) => validate({ topics: [t], questions: [x] });
+  check(translated);
+  for (const patch of [
+    { promptKk: " " },
+    { promptKk: null },
+    { explanationKk: null },
+    { options: translated.options.slice(0, 3) },
+    {
+      options: translated.options.map((o, i) =>
+        i === 4 ? { ...o, labelKk: "" } : o,
+      ),
+    },
+    {
+      options: translated.options.map((o, i) =>
+        i === 4 ? { ...o, labelKk: " солтүстік " } : o,
+      ),
+    },
+  ])
+    assert.throws(() => check({ ...translated, ...patch }));
+});

@@ -415,6 +415,34 @@ input {
 .step {
   white-space: nowrap;
 }
+.card-tools,
+.question-language {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+}
+.question-language {
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  border-radius: 10px;
+  min-height: 38px;
+  min-width: 74px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+}
+.question-language:hover {
+  border-color: var(--muted);
+}
+@media (pointer: coarse) {
+  .question-language {
+    min-height: 44px;
+  }
+}
 .filter {
   display: flex;
 }

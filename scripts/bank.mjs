@@ -47,15 +47,25 @@ export function validate(bank, sources) {
       q.id,
     );
     assert(
-      q.options.length === 4 &&
+      [4, 5].includes(q.options.length) &&
         q.options.filter((o) => o.id === q.answer).length === 1,
       q.id,
     );
-    const labels = new Set();
+    const labels = new Set(),
+      translations = new Set();
+    const translated = q.promptKk != null;
+    assert(q.options.length !== 5 || translated, q.id);
+    assert(translated === (q.explanationKk != null), q.id);
+    if (translated) assert(string(q.promptKk) && string(q.explanationKk), q.id);
     for (const o of q.options) {
       unique(choices, o.id);
       assert(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(o.id), q.id);
       unique(labels, o.label.trim().toLowerCase());
+      assert((o.labelKk != null) === translated, q.id);
+      if (translated) {
+        assert(string(o.labelKk), q.id);
+        unique(translations, o.labelKk.trim().normalize("NFC").toLowerCase());
+      }
     }
     if (sources) {
       const s = sources[t.lecture];
@@ -85,19 +95,23 @@ export function batches(bank, size = 20) {
               id,
               topic,
               prompt,
+              promptKk,
               options,
               answer,
               difficulty,
               explanation,
+              explanationKk,
               page,
             }) => ({
               id,
               topic,
               prompt,
+              promptKk,
               options,
               answer,
               difficulty,
               explanation,
+              explanationKk,
               page,
             }),
           ),

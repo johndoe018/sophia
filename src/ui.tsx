@@ -9,6 +9,7 @@ import { applyTheme, type Theme } from "./theme";
 import {
   ArrowRight,
   CheckCircle2,
+  Languages,
   XCircle,
   Eye,
   EyeOff,
@@ -704,19 +705,22 @@ export function Mistakes({
     </div>
   );
 }
-export function Quiz({
-  s,
-  submit,
-  next,
-  exit,
-  retry,
-}: {
+type QuizProps = {
   s: Session;
   submit: (v: string) => void;
   next: () => void;
   exit: () => void;
   retry: () => void;
-}) {
+};
+export function Quiz(props: QuizProps) {
+  const { s } = props;
+  // Feedback belongs to the same card. Only a different card resets the language.
+  return (
+    <QuizCard key={s.id + ":" + (s.finished ? "end" : s.pos)} {...props} />
+  );
+}
+function QuizCard({ s, submit, next, exit, retry }: QuizProps) {
+  const [translated, setTranslated] = useState(false);
   const ref = useRef<HTMLHeadingElement>(null),
     step = s.finished ? 0 : s.pos;
   useEffect(() => {
@@ -759,17 +763,41 @@ export function Quiz({
       </section>
     );
   const f = s.feedback;
+  const bilingual =
+    !!s.promptKk?.trim() && s.options.every((o) => o.labelKk?.trim());
+  const kk = bilingual && translated;
+  const lang = kk ? "kk" : "en";
+  const label = (o: (typeof s.options)[number]) => (kk ? o.labelKk : o.label);
+  const correctOption = f && s.options.find((o) => o.id === f.right);
   return (
     <section className="card quizwrap question">
       <div className="sectionhead">
         <span className="eyebrow">{s.topic}</span>
-        <span className="small step">
-          {s.pos} / {s.total}
-        </span>
+        <div className="card-tools">
+          <span className="small step">
+            {s.pos} / {s.total}
+          </span>
+          {bilingual && (
+            <button
+              type="button"
+              className="question-language"
+              aria-label={
+                kk
+                  ? "Show question and answers in English"
+                  : "Show question and answers in Kazakh"
+              }
+              title={kk ? "Show in English" : "Қазақша көрсету"}
+              onClick={() => setTranslated(!translated)}
+            >
+              <Languages size={16} aria-hidden="true" />
+              <span lang={kk ? "en" : "kk"}>{kk ? "EN" : "ҚАЗ"}</span>
+            </button>
+          )}
+        </div>
       </div>
       <Track n={s.pos} d={s.total} />
-      <h2 ref={ref} tabIndex={-1}>
-        {s.prompt}
+      <h2 ref={ref} tabIndex={-1} lang={lang} aria-live="polite">
+        {kk ? s.promptKk : s.prompt}
       </h2>
       {s.options.map((o, i) => {
         const good = f?.right === o.id,
@@ -781,8 +809,8 @@ export function Quiz({
             disabled={!!f}
             onClick={() => submit(o.id)}
           >
-            <span className="letter">{"ABCD"[i]}</span>
-            <span>{o.label}</span>
+            <span className="letter">{"ABCDE"[i]}</span>
+            <span lang={lang}>{label(o)}</span>
             {good ? (
               <CheckCircle2 aria-label="Correct answer" />
             ) : bad ? (
@@ -795,13 +823,24 @@ export function Quiz({
         {f && (
           <div className="feedback">
             <b className={f.correct ? "up" : "danger"}>
-              {f.correct
-                ? "Correct"
-                : "Incorrect · " +
-                  s.options.find((o) => o.id === f.right)?.label}
+              {f.correct ? (
+                "Correct"
+              ) : (
+                <>
+                  Incorrect ·{" "}
+                  <span lang={lang}>
+                    {correctOption && label(correctOption)}
+                  </span>
+                </>
+              )}
               {f.xp ? " · +" + f.xp + " XP" : ""}
             </b>
-            {f.explanation}
+            <span
+              className="explanation"
+              lang={kk && f.explanationKk ? "kk" : "en"}
+            >
+              {kk && f.explanationKk ? f.explanationKk : f.explanation}
+            </span>
             <p className="small">
               {f.source} · {f.source.endsWith(".pdf") ? "Page" : "Slide"}{" "}
               {f.page}

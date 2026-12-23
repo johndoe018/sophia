@@ -70,6 +70,7 @@ export type Feedback = {
   right: string;
   correct: boolean;
   explanation: string;
+  explanationKk?: string | null;
   source: string;
   page: number;
   xp: number;
@@ -79,8 +80,9 @@ export type Question = Saved & {
   finished: false;
   question: string;
   prompt: string;
+  promptKk?: string | null;
   topic: string;
-  options: { id: string; label: string }[];
+  options: { id: string; label: string; labelKk?: string | null }[];
   feedback: Feedback | null;
 };
 export type Summary = {

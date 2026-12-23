@@ -160,7 +160,14 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   const sid = page.url().split("/").at(-1);
   const read = () => rpc(users[0], "read", { session: sid });
   const pick = async (ok, sid_ = page.url().split("/").at(-1)) => {
-    const s = await rpc(users[0], "read", { session: sid_ });
+    // Inspect the local fixture without charging a second API request to the
+    // student for every simulated click in the full-lecture test.
+    const {
+      rows: [{ card: s }],
+    } = await pool.query("select private.quiz_view($1,$2) as card", [
+      users[0],
+      sid_,
+    ]);
     const idx = s.options.findIndex(
       (o) => (o.id === keys.get(s.question)) === ok,
     );
@@ -368,5 +375,90 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   await page.locator(".nav").getByText("Practice").click();
   await expect(page.locator(".google")).toBeVisible();
   await expect(page.getByRole("alert")).toContainText("expired");
+  expect(errors).toEqual([]);
+});
+
+test("English and Kazakh share one shuffled answer, then the next card starts in English", async ({
+  page,
+}) => {
+  const uid = users[5];
+  const makeQuestion = (n) => {
+    const labels = ["Бір", "Екі", "Үш", "Төрт", "Бес"];
+    const options = ["One", "Two", "Three", "Four", "Five"].map((label, i) => ({
+      id: randomUUID(),
+      label,
+      labelKk: labels[i],
+    }));
+    return {
+      id: "FIVE-" + n,
+      topic: "L99",
+      prompt: "Select number " + n + ".",
+      promptKk: n + " санын таңдаңыз.",
+      page: 1,
+      difficulty: "easy",
+      explanation: "Number " + n + ".",
+      explanationKk: "Бұл сан " + n + ".",
+      options,
+      answer: options[n - 1].id,
+    };
+  };
+  const pack = {
+    topics: [
+      {
+        id: "L99",
+        lecture: 99,
+        name: "Numbers",
+        pages: 1,
+        file: "Numbers.pdf",
+      },
+    ],
+    questions: [makeQuestion(4), makeQuestion(5)],
+  };
+  await pool.query("select private.import_bank($1::jsonb)", [pack]);
+  await rpc(uid, "join", { name: "Fifth choice", code });
+  const q = await rpc(uid, "start", {
+    session: randomUUID(),
+    mode: "topic",
+    topic: "L99",
+  });
+  expect(q.feedback).toBeNull();
+  expect(q.options).toHaveLength(5);
+  const { errors } = await client(page, uid);
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  const language = page.locator(".question-language");
+  const labels = page.locator(".option span[lang]");
+  const heading = page.locator(".question h2");
+  await expect(heading).toHaveText(q.prompt);
+  await expect(page.locator(".letter")).toHaveText(Array.from("ABCDE"));
+  await language.click();
+  await expect(heading).toHaveText(q.promptKk);
+  await expect(labels).toHaveText(q.options.map((o) => o.labelKk));
+  await expect(page.locator(".qfoot .btn")).toContainText("Next question");
+  await sweep(page, "kazakh");
+  await page.locator(".option").nth(4).click();
+  await expect(page.locator(".feedback")).toBeVisible();
+  await expect(heading).toHaveText(q.promptKk);
+  const read = () => rpc(uid, "read", { session: q.id });
+  const sent = await read();
+  await expect(page.locator(".explanation")).toHaveText(
+    sent.feedback.explanationKk,
+  );
+  expect(sent.feedback.selected).toBe(q.options[4].id);
+  expect(sent.feedback.right).toBe(
+    pack.questions.find((r) => r.id === q.question).answer,
+  );
+  await language.click();
+  await expect(labels).toHaveText(q.options.map((o) => o.label));
+  expect(await read()).toEqual(sent);
+  await expect(page.locator(".explanation")).toHaveText(
+    sent.feedback.explanation,
+  );
+  await language.click();
+  await page.locator(".qfoot .btn").click();
+  await expect(page.locator(".step")).toHaveText("2 / 2");
+  const next = await read();
+  await expect(heading).toHaveText(next.prompt);
+  await expect(language).toHaveText("ҚАЗ");
+  expect((await rpc(uid, "home")).attempts).toBe(1);
   expect(errors).toEqual([]);
 });
