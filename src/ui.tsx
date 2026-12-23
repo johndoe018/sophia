@@ -201,7 +201,8 @@ export function Editor({
           Show my nickname and score on the group leaderboard
         </label>
         <p className="small">
-          Only group members see rankings. Your answers stay private.
+          Only group members see rankings. The group owner can see your nickname
+          and Google name even if you hide your rank. Your answers stay private.
         </p>
         <button className="btn full" disabled={busy}>
           {profile ? "Save changes" : "Join group"}

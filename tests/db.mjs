@@ -18,6 +18,7 @@ try {
   await prepare();
   await a.rejects(rpc(null, "home", {}, "anon"), /permission denied/);
   await a.rejects(rpc(null, "admin", {}, "anon"), /permission denied/);
+  await a.rejects(rpc(null, "admin_members", {}, "anon"), /permission denied/);
   await a.rejects(rpc(randomUUID(), "home"), /Sign in/);
   a.equal(await ask("home"), null);
   await a.rejects(ask("mistakes"), /Join/);
@@ -39,6 +40,7 @@ try {
   let h = await ask("home");
   a.equal(h.isOwner, false);
   await a.rejects(ask("admin"), /Access denied/);
+  await a.rejects(ask("admin_members"), /Access denied/);
   await pool.query("insert into private.app_owner(uid) values ($1)", [u]);
   await a.rejects(
     pool.query("insert into private.app_owner(uid) values ($1)", [v]),
@@ -50,6 +52,27 @@ try {
   await a.rejects(rpc(v, "admin", { uid: u, isOwner: true }), /Access denied/);
   await a.rejects(rpc(w, "admin"), /Access denied/);
   await a.rejects(rpc(x, "admin"), /Join/);
+  await a.rejects(
+    rpc(v, "admin_members", { uid: u, isOwner: true }),
+    /Access denied/,
+  );
+  await a.rejects(rpc(w, "admin_members"), /Access denied/);
+  await a.rejects(rpc(x, "admin_members"), /Join/);
+  const directory = await ask("admin_members", { group_id: randomUUID() });
+  const myRank = (await ask("home")).rankings.find((row) => row.mine).place;
+  a.deepEqual(
+    directory,
+    [
+      { nickname: "User 0", accountName: "Sam Example", place: myRank },
+      { nickname: "User 0", accountName: "Оқырман Екі", place: 3 - myRank },
+    ].sort((one, two) => one.place - two.place),
+  );
+  for (const result of [
+    await ask("home"),
+    await rpc(v, "home"),
+    await ask("admin"),
+  ])
+    a.doesNotMatch(JSON.stringify(result), /Sam Example|Оқырман|accountName/);
   const { asOf, ...initial } = await ask("admin");
   a.ok(Date.parse(asOf));
   a.deepEqual(initial, {
@@ -99,6 +122,10 @@ try {
     db.query("select private.admin_metrics()"),
     /permission denied/,
   );
+  await a.rejects(
+    db.query("select private.admin_members()"),
+    /permission denied/,
+  );
   await db.query("reset role");
   db.release();
   console.log(
@@ -141,6 +168,7 @@ try {
   );
   h = await ask("home");
   a.equal(h.attempts, 10);
+  a.equal((await ask("admin_members"))[0].accountName, "Sam Example");
   const partial = await ask("admin");
   a.equal(partial.activeToday, 1);
   a.equal(partial.attempts, 10);
@@ -221,6 +249,23 @@ try {
     [v],
   );
   const metrics = await ask("admin");
+  const members = await ask("admin_members");
+  a.equal(members.length, 5);
+  a.equal(members[0].accountName, "Оқырман Екі");
+  a.equal(members.filter((m) => m.place === null).length, 4);
+  a.equal(members.filter((m) => m.accountName === null).length, 2);
+  a.deepEqual(
+    members.find((m) => m.accountName === "Sam Example"),
+    { nickname: "Renamed", accountName: "Sam Example", place: null },
+  );
+  a.ok(members.some((m) => m.accountName === "Example Four"));
+  a.doesNotMatch(
+    JSON.stringify(members),
+    /example.test|Person Three|uid|email|xp|mastered/,
+  );
+  console.log(
+    "PASS owner directory, matching duplicate nicknames, missing names and hidden ranks",
+  );
   a.equal(metrics.members, 5);
   a.equal(metrics.activeToday, 4);
   a.equal(metrics.listed, 1);
@@ -240,6 +285,8 @@ try {
   await a.rejects(ask("home"), /Sign in/);
   a.equal((await pool.query("select * from private.app_owner")).rowCount, 0);
   await a.rejects(rpc(v, "admin"), /Access denied/);
+  await a.rejects(rpc(v, "admin_members"), /Access denied/);
+  await a.rejects(ask("admin_members"), /Sign in/);
   a.equal(
     (
       await pool.query(

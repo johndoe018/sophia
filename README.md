@@ -25,7 +25,9 @@ Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` before d
 
 ## Owner dashboard
 
-The owner opens **Your profile → Admin dashboard** or visits `/admin`. The dashboard counts verified accounts across the site and shows membership, leaderboard visibility, remaining valid invitation uses and study activity for the owner’s group. Active today counts distinct members who submitted an answer since midnight in Almaty. Accuracy includes practice and review attempts. A lecture appears in the difficulty list after five distinct group members have answered questions in it. The report contains only aggregate results.
+The owner opens **Your profile → Admin dashboard** or visits `/admin`. The dashboard counts verified accounts across the site and shows membership, leaderboard visibility, remaining valid invitation uses and study activity for the owner’s group. Active today counts distinct members who submitted an answer since midnight in Almaty. Accuracy includes practice and review attempts. A lecture appears in the difficulty list after five distinct group members have answered questions in it.
+
+The overview contains only aggregate results. **Group members → Show members** makes a separate owner-only request. It matches nicknames to Supabase account display names by Auth UUID within the owner’s group. The directory shows leaderboard places for ranked members and marks others as hidden. Names come from profile metadata and may be edited by the account holder. The response omits UUIDs, email addresses, scores and answer history. Closing the list clears the directory from the page. Search and filtering run in memory.
 
 On a new installation, access starts disabled. Once the owner joins, independently verify their account in Supabase Authentication. In a privileged database session, insert that account’s Auth UUID into `private.app_owner(uid)`. The database allows one owner. Deleting the membership revokes access. Display names, invitation codes and leaderboard settings never grant access. Keep the assignment out of migrations and client code.
 

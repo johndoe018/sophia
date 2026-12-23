@@ -20,7 +20,7 @@ export async function prepare() {
  if not exists(select from pg_roles where rolname='anon') then create role anon;end if;
  end $$;
  create schema auth;
- create table auth.users(id uuid primary key,deleted_at timestamptz,email_confirmed_at timestamptz default now(),is_anonymous boolean default false);
+ create table auth.users(id uuid primary key,raw_user_meta_data jsonb,deleted_at timestamptz,email_confirmed_at timestamptz default now(),is_anonymous boolean default false);
  create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;`);
   for (const f of fs.readdirSync("supabase/migrations").sort())
     await sql(fs.readFileSync("supabase/migrations/" + f, "utf8"));
@@ -64,6 +64,20 @@ export async function prepare() {
   await pool.query("insert into auth.users(id) select unnest($1::uuid[])", [
     users,
   ]);
+  const names = [
+    { full_name: "Sam Example", name: "Sam", email: "sam@example.test" },
+    { name: "Оқырман Екі" },
+    { full_name: "Person Three" },
+    { full_name: "   ", name: "Example Four" },
+    { full_name: "private@example.test" },
+    {},
+  ];
+  for (const [i, name] of names.entries()) {
+    await pool.query(
+      "update auth.users set raw_user_meta_data=$1 where id=$2",
+      [name, users[i]],
+    );
+  }
   await pool.query(
     `with g as (insert into private.study_groups(name) values('Study group') returning id) insert into private.group_invites(digest,group_id,expires_at,remaining) select sha256(convert_to($1,'UTF8')),id,now()+interval '1 day',10 from g`,
     [code],
