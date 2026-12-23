@@ -215,11 +215,14 @@ try {
   await review(true, "mastered", 15);
   a.equal((await ask("mistakes")).length, 0);
   a.equal((await ask("home")).achievements, 10);
-  s = await start("topic", {
-    topic: first.question.split("-")[0].startsWith("L")
-      ? first.question.split("-")[0]
-      : "L0" + ((Number(first.question.slice(1)) % 2) + 1),
-  });
+  const topic = h.topics.find((t) => t.name === first.topic).id;
+  // A lecture may contain 57 questions. Simulate a new practice minute
+  // in this local fixture so earlier checks do not use its request quota.
+  await pool.query(
+    "update private.limits set started=now()-interval '2 minutes' where uid=$1 and kind='api'",
+    [u],
+  );
+  s = await start("topic", { topic });
   const n = s.total;
   while (!s.finished) {
     await answer(s, first.question !== s.question);
@@ -249,7 +252,6 @@ try {
     "update private.limits set started=now()-interval '1 hour' where uid=$1 and kind='invite'",
     [x],
   );
-  const topic = h.topics.find((t) => t.name === first.topic).id;
   for (const id of [w, v, x, users[4], users[5]]) {
     if (id !== v && id !== w)
       await rpc(id, "join", { name: "Private", code, listed: false });

@@ -155,7 +155,15 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   await expect(page.locator(".practicegrid")).toBeVisible();
   await sweep(page, "practice");
   await page.locator(".mixed button").click();
-  await expect(page.locator(".option")).toHaveCount(4);
+  await expect(page.locator(".option").first()).toBeVisible();
+  const initial = await rpc(users[0], "read", {
+    session: page.url().split("/").at(-1),
+  });
+  expect([4, 5]).toContain(initial.options.length);
+  await expect(page.locator(".option")).toHaveCount(initial.options.length);
+  await expect(page.locator(".question-language")).toHaveCount(
+    initial.promptKk ? 1 : 0,
+  );
   await sweep(page, "quiz");
   const sid = page.url().split("/").at(-1);
   const read = () => rpc(users[0], "read", { session: sid });
