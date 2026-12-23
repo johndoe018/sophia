@@ -90,10 +90,14 @@ async function sweep(page, name) {
     await page.evaluate(() => scrollTo(0, 0));
   }
 }
-async function join(page, name) {
+const visibilityChoice = (page, name) =>
+  page.getByRole("radio", { name, exact: true });
+async function join(page, name, hidden = false) {
   await page.getByLabel("Display name").fill(name);
   await page.getByLabel("Invitation code").fill(code);
-  await page.getByRole("checkbox").check();
+  await expect(visibilityChoice(page, "Show")).toBeChecked();
+  await expect(visibilityChoice(page, "Hide")).not.toBeChecked();
+  if (hidden) await visibilityChoice(page, "Hide").check();
   await page.getByText("Join group", { exact: true }).click();
   await expect(page.locator(".stats")).toBeVisible();
 }
@@ -107,7 +111,13 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   const { flags, sign, errors } = await client(page, users[0]);
   await expect(page.getByLabel("Display name")).toBeVisible();
   await sweep(page, "join");
+  const privacy = page.locator(".profile-privacy");
+  await expect(privacy.locator("p")).toBeHidden();
+  await privacy.locator("summary").click();
+  await expect(privacy.locator("p")).toContainText("Google profile name");
+  await privacy.locator("summary").click();
   await join(page, "Reader One");
+  expect((await rpc(users[0], "home")).listed).toBe(true);
   await expect(page.locator(".stat strong").first()).toHaveText("0");
   await sweep(page, "home");
   await page.locator(".hero button").first().click();
@@ -170,14 +180,23 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   await expect(page.locator(".reviewbox .circle")).toHaveText("0");
   const second = await browser.newPage();
   await client(second, users[1]);
-  await join(second, "Reader Two");
+  await join(second, "Reader Two", true);
+  expect((await rpc(users[1], "home")).listed).toBe(false);
+  expect((await rpc(users[0], "home")).rankings).toHaveLength(1);
+  await second.reload();
+  await second.locator(".sidefoot").click();
+  await expect(visibilityChoice(second, "Hide")).toBeChecked();
+  await visibilityChoice(second, "Show").check();
+  await second.getByText("Save changes").click();
+  await expect(second.locator("dialog")).toHaveCount(0);
   await second.locator(".nav").getByText("Leaderboard").click();
   await expect(second.locator(".rankrow").first()).toContainText("115 XP");
   await page.locator(".nav").getByText("Leaderboard").click();
   await expect(page.locator(".rankrow")).toHaveCount(2);
   await sweep(page, "leaderboard");
   await page.locator(".sidefoot").click();
-  await page.getByRole("checkbox").uncheck();
+  await expect(visibilityChoice(page, "Show")).toBeChecked();
+  await visibilityChoice(page, "Hide").check();
   await page.getByText("Save changes").click();
   await expect(page.locator("dialog")).toHaveCount(0);
   await second.reload();
@@ -195,6 +214,7 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   await page.reload();
   await page.setViewportSize({ width: 390, height: 780 });
   await page.locator(".mobilebrand button").click();
+  await expect(visibilityChoice(page, "Hide")).toBeChecked();
   await page.getByRole("button", { name: "Admin dashboard" }).click();
   await expect(page).toHaveURL("/admin");
   await expect(page.locator(".admin h2")).toHaveText("2 members");

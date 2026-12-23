@@ -3,6 +3,8 @@ import {
   ArrowRight,
   CheckCircle2,
   XCircle,
+  Eye,
+  EyeOff,
   X,
   LockKeyhole,
   ShieldCheck,
@@ -129,6 +131,7 @@ export function Editor({
   close,
 }: EditProps) {
   const [confirm, setConfirm] = useState(false);
+  const listed = profile?.listed ?? true;
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = dialog.current;
@@ -163,7 +166,7 @@ export function Editor({
           save({
             name: f.get("name"),
             code: f.get("code"),
-            listed: f.has("listed"),
+            listed: f.get("listed") === "show",
           });
         }}
       >
@@ -192,18 +195,40 @@ export function Editor({
             />
           </label>
         )}
-        <label className="check">
-          <input
-            name="listed"
-            type="checkbox"
-            defaultChecked={profile?.listed ?? false}
-          />
-          Show my nickname and score on the group leaderboard
-        </label>
-        <p className="small">
-          Only group members see rankings. The group owner can see your nickname
-          and Google name even if you hide your rank. Your answers stay private.
+        <fieldset className="rank-choice">
+          <legend>Nickname and score on the group leaderboard</legend>
+          <div>
+            <label>
+              <input
+                type="radio"
+                name="listed"
+                value="show"
+                defaultChecked={listed}
+                required
+              />
+              <Eye size={17} aria-hidden="true" /> Show
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="listed"
+                value="hide"
+                defaultChecked={!listed}
+              />
+              <EyeOff size={17} aria-hidden="true" /> Hide
+            </label>
+          </div>
+        </fieldset>
+        <p className="small rank-note">
+          Only group members see rankings. Your answers stay private.
         </p>
+        <details className="small profile-privacy">
+          <summary>Who can see my profile?</summary>
+          <p>
+            The group owner’s member list includes each member’s nickname and
+            Google profile name. Show and Hide only change the leaderboard.
+          </p>
+        </details>
         <button className="btn full" disabled={busy}>
           {profile ? "Save changes" : "Join group"}
         </button>

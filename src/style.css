@@ -195,19 +195,69 @@ input {
   margin-top: 5px;
   font-size: 16px;
 }
-.check {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-weight: 450;
+.rank-choice {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
 }
-.check input {
-  width: 18px;
-  height: 18px;
-  min-height: 18px;
-  margin: 2px 0;
-  accent-color: #242523;
-  flex-shrink: 0;
+.rank-choice legend {
+  padding: 0;
+  font-weight: 600;
+  font-size: 13px;
+}
+.rank-choice > div {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #f1f1ef;
+  border-radius: 12px;
+  margin-top: 6px;
+}
+.rank-choice label {
+  position: relative;
+  flex: 1;
+  margin: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 9px;
+  color: var(--muted);
+}
+.rank-choice input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.rank-choice label:has(:checked) {
+  background: #fff;
+  box-shadow: 0 1px 4px #16171624;
+  color: var(--ink);
+}
+.rank-choice label:has(:focus-visible),
+.profile-privacy summary:focus-visible {
+  outline: 3px solid #47725e;
+  outline-offset: 1px;
+}
+.editor .rank-note {
+  margin: 10px 0 0;
+}
+.profile-privacy {
+  margin: 2px 0 16px;
+}
+.profile-privacy summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 550;
+  padding: 5px 0;
+}
+.profile-privacy p {
+  margin: 2px 0 0;
 }
 .error {
   padding: 14px;

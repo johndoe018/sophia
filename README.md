@@ -17,7 +17,7 @@ Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` before d
 
 ## How study sessions work
 
-1. A verified account exchanges a valid group invitation for membership. Ranking participation starts off. Members can change their nickname or visibility, log out or permanently delete their account through their avatar.
+1. A verified account exchanges a valid group invitation for membership. The join form preselects Show for the nickname and score on the group leaderboard. New members can select Hide before joining. The profile form opens with the saved choice. Members can change their nickname or visibility, log out or permanently delete their account through their avatar.
 2. Each session stores a unique question list and shuffled option IDs. Mixed practice prioritises unmastered items. A topic session covers the whole topic. Resume an open session from Dashboard or Practice.
 3. The server commits an answer once and returns feedback only for that question. A repeated request returns saved state. Use Next after reading the explanation and source. If a network failure hides the result, refresh saved state.
 4. The first correct answer to a new question masters it. A miss resets recovery. One subsequent correct answer moves the question to Learning. To finish, answer correctly in a separate mistake review or retry. A further miss restarts recovery.
