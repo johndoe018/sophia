@@ -8,7 +8,7 @@ import {
   Search,
 } from "lucide-react";
 import { call } from "./client";
-import { type AdminData, percent } from "./model";
+import { type AdminData, type Topic, percent } from "./model";
 import { Track } from "./ui";
 import "./admin.css";
 
@@ -179,9 +179,11 @@ function MemberDirectory({ snapshot }: { snapshot: string }) {
 
 export function AdminDashboard({
   data: d,
+  topics,
   group,
 }: {
   data: AdminData;
+  topics: Topic[];
   group: string;
 }) {
   return (
@@ -261,13 +263,16 @@ export function AdminDashboard({
         </h3>
         <p className="small">
           Topics appear once {d.minStudents} members have answered questions in
-          that lecture. The highest error rates come first.
+          that topic. The highest error rates come first.
         </p>
         {d.topics.length ? (
           d.topics.map((t) => (
             <div key={t.lecture} className="difficulty">
               <div>
-                <span className="eyebrow">Lecture {t.lecture}</span>
+                <span className="eyebrow">
+                  {topics.find((item) => item.lecture === t.lecture)
+                    ?.collection ?? "Lecture " + t.lecture}
+                </span>
                 <b>{t.name}</b>
               </div>
               <Track n={t.mistakes} d={t.attempts} />

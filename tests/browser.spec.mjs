@@ -615,3 +615,93 @@ test("English and Kazakh share one shuffled answer, then the next card starts in
   expect((await rpc(uid, "home")).attempts).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test("two source sets keep their numbers, choices and progress separate", async ({
+  page,
+}) => {
+  const uid = randomUUID();
+  await pool.query("insert into auth.users(id) values($1)", [uid]);
+  await rpc(uid, "join", { name: "Set tester", code, listed: false });
+  const before = (await rpc(uid, "home")).topics.reduce(
+    (sum, t) => sum + t.total,
+    0,
+  );
+  for (const [id, name, count] of [
+    ["L110", "Sample photos", 5],
+    ["L111", "Sample.docx", 4],
+  ]) {
+    const questions = [1, 2, 3].map((page) => {
+      const options = Array.from({ length: count }, (_, i) => ({
+        id: randomUUID(),
+        label: "Answer " + (i + 1),
+        labelKk: "Жауап " + (i + 1),
+      }));
+      return {
+        id: id + "-" + page,
+        topic: id,
+        page,
+        options,
+        answer: options[page - 1].id,
+        difficulty: "easy",
+        prompt: name + " " + page,
+        promptKk: "Сұрақ " + page,
+        explanation: "Reason " + page,
+        explanationKk: "Себеп " + page,
+      };
+    });
+    const bank = {
+      topics: [
+        {
+          id,
+          name,
+          lecture: Number(id.slice(1)),
+          file: name.endsWith(".docx") ? name : "Sample.jpg",
+          pages: 3,
+        },
+      ],
+      questions,
+    };
+    await pool.query("select private.import_practice_set($1,$2)", [
+      bank,
+      "Source sets",
+    ]);
+  }
+  const mix = await rpc(uid, "start", {
+    session: randomUUID(),
+    mode: "mixed",
+    length: 0,
+  });
+  expect(mix.total).toBe(before);
+  const { errors } = await client(page, uid);
+  const practice = page
+    .locator("aside .nav button")
+    .filter({ hasText: "Practice" });
+  await practice.click();
+  const items = page.locator(".set-item");
+  await expect(items).toHaveCount(2);
+  await expect(page.locator(".practicegrid")).not.toContainText("Sample");
+  await expect(page.locator(".mixed")).toContainText(before + " available");
+  await sweep(page, "sets");
+  await items.first().click();
+  await expect(page.locator(".question h2")).toHaveText("Sample photos 1");
+  await expect(page.locator(".option.hint .letter")).toHaveText("A");
+  await page.locator(".number-strip button").last().click();
+  await expect(page.locator(".question h2")).toHaveText("Sample photos 3");
+  await expect(page.locator(".option.hint .letter")).toHaveText("C");
+  await page.locator(".option.hint").click();
+  await expect(page.locator(".feedback")).toContainText("Question 3");
+  await practice.click();
+  await expect(items.first()).toContainText("1 mastered");
+  await expect(items.first()).toContainText("Resume");
+  await items.last().click();
+  await expect(page.locator(".question h2")).toHaveText("Sample.docx 1");
+  await expect(page.locator(".option")).toHaveCount(4);
+  await page.locator(".question-language").click();
+  await page.locator(".option.hint").click();
+  await expect(page.locator(".explanation")).toHaveText("Себеп 1");
+  await practice.click();
+  await items.first().click();
+  await expect(page.locator(".question h2")).toHaveText("Sample photos 3");
+  await expect(page.locator(".feedback")).toContainText("Correct");
+  expect(errors).toEqual([]);
+});

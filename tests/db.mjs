@@ -174,7 +174,7 @@ try {
   console.log(
     "PASS optional shuffled hints, saved per account, no implicit answer",
   );
-  a(!JSON.stringify(s).includes("explanation"));
+  a.doesNotMatch(JSON.stringify(s), /"(explanation|explanationKk|right)":/);
   await a.rejects(rpc(v, "read", { session: s.id }), /unavailable/);
   await a.rejects(rpc(v, "answer", args(s, true)), /unavailable/);
   await a.rejects(next(s), /first/);
@@ -355,7 +355,7 @@ try {
   a.deepEqual(last, await nav("read", { session: active.id }));
   a.equal(last.feedback, null);
   a.equal(last.options[last.hintPosition - 1].id, keys.get(last.question));
-  a(!JSON.stringify(last).includes("explanation"));
+  a.doesNotMatch(JSON.stringify(last), /"(explanation|explanationKk|right)":/);
   await a.rejects(goto(active, 3), /moved/);
   const saved = await respond(last, false);
   a.equal(saved.hintPosition, null);
@@ -365,7 +365,10 @@ try {
   a(!firstCard.finished);
   a.deepEqual(firstCard.options, active.options);
   a.equal(firstCard.feedback, null);
-  a(!JSON.stringify(firstCard).includes("right"));
+  a.doesNotMatch(
+    JSON.stringify(firstCard),
+    /"(explanation|explanationKk|right)":/,
+  );
   const one = await respond(firstCard, true);
   const beforeReview = await nav("home");
   const earlier = await goto(one, 10);

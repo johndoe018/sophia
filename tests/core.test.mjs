@@ -100,3 +100,24 @@ test("numeric navigation skips attempted cards and wraps around gaps", () => {
   assert.equal(nextUnanswered({ marks: [false, true], pos: 1 }), null);
   assert.equal(nextUnanswered({ marks: [null], pos: 1 }), null);
 });
+
+test("separate sets share the review queue and leave lecture mastery alone", () => {
+  const extra = {
+    lecture: 99,
+    collection: "Exercises",
+    total: 50,
+    mastered: 40,
+    seen: 49,
+    review: 9,
+  };
+  const home = {
+    topics: [...topics, extra],
+    rankings: [],
+    attempts: 0,
+    correct: 0,
+  };
+  assert.equal(totals(home).total, 20);
+  assert.equal(totals(home).mastered, 7);
+  assert.equal(totals(home).review, 10);
+  assert.equal(focus(home.topics).lecture, 2);
+});

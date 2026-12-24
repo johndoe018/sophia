@@ -441,8 +441,63 @@ input {
   flex-wrap: wrap;
 }
 .mixed,
-.saved {
+.saved,
+.collection {
   margin-bottom: 15px;
+}
+.collection h3 {
+  font-size: 19px;
+  margin-bottom: 12px;
+}
+.set-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 10px;
+}
+.set-item {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: transparent;
+  padding: 15px;
+  border-radius: 13px;
+}
+.set-item:enabled:hover {
+  border-color: var(--muted);
+}
+.set-item > svg {
+  color: var(--muted);
+  flex: none;
+}
+.set-item b,
+.set-item .small {
+  display: block;
+}
+.set-item .small {
+  margin-top: 3px;
+}
+.set-item strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 13px;
+}
+@media (max-width: 420px) {
+  .set-item {
+    padding: 12px 10px;
+    gap: 8px;
+  }
+  .set-item > svg {
+    display: none;
+  }
+  .set-item .small {
+    font-size: 11px;
+  }
 }
 .saved button {
   flex-wrap: nowrap;

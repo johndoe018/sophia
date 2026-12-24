@@ -23,6 +23,12 @@ Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` before d
 4. The first correct answer to a new question masters it. A miss resets recovery. One subsequent correct answer moves the question to Learning. To finish, answer correctly in a separate mistake review or retry. A further miss restarts recovery.
 5. First correct earns 10 XP once. Completed recovery earns 15 XP once. A repeat cycle earns nothing further. All-time ranking uses XP, current mastery, account creation time and a stable internal identifier. Other users see nickname, rank, XP and mastery only. The group goal counts each member’s first mastery of each question once, including private members. Deleting an account removes its contribution.
 
+## Separate practice sets
+
+On Practice, each collection groups independent sets above Mixed practice. Select a set to start or resume it. Each set keeps the source question numbers and choice order. Mistakes, accuracy, XP and review work across both lectures and sets. Mixed practice and the lecture mastery total cover lectures only.
+
+An administrator can import one validated bank per set with `private.import_practice_set(bank, group_label)`. Use a unique topic ID and number, with one topic per bank. Set the page count to the number of questions and use the source question number as the page, starting at 1. Supply the questions and choices in their original order. Use the same collection label for related sets. Keep source files and imports out of Git.
+
 ## Appearance
 
 New accounts start in Light. Open **Your profile → Appearance** to preview Light or Dark. Closing the dialog without saving discards the preview. **Save changes** stores the choice with the account so other devices pick it up when the profile loads. The browser also remembers the last saved palette for the sign-in and loading screens.

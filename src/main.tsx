@@ -445,7 +445,11 @@ function Study() {
               }
             />
           ) : page === "admin" && home.isOwner && admin ? (
-            <AdminDashboard data={admin} group={home.group} />
+            <AdminDashboard
+              data={admin}
+              group={home.group}
+              topics={home.topics}
+            />
           ) : page === "practice" ? (
             <Practice {...controls} />
           ) : page === "mistakes" ? (

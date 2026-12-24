@@ -2,6 +2,7 @@ import type { Theme } from "./theme";
 
 export type Topic = {
   id: string;
+  collection?: string | null;
   lecture: number;
   name: string;
   total: number;
@@ -122,7 +123,7 @@ export function percent(n: number, d: number) {
 }
 export function focus(topics: Topic[]) {
   return [...topics]
-    .filter((t) => t.total > t.mastered)
+    .filter((t) => !t.collection && t.total > t.mastered)
     .sort(
       (a, b) =>
         b.review - a.review ||
@@ -133,7 +134,10 @@ export function focus(topics: Topic[]) {
 }
 export function totals(home: Home) {
   const sum = (key: "mastered" | "review" | "total") =>
-    home.topics.reduce((n, t) => n + t[key], 0);
+    home.topics.reduce(
+      (n, t) => n + (t.collection && key !== "review" ? 0 : t[key]),
+      0,
+    );
   return {
     mastered: sum("mastered"),
     review: sum("review"),

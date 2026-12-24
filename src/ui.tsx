@@ -11,6 +11,8 @@ import {
   ArrowRight,
   CheckCircle2,
   Languages,
+  FileText,
+  Images,
   XCircle,
   Eye,
   EyeOff,
@@ -470,23 +472,25 @@ export function Dashboard(c: Controls) {
               {z.mastered} / {z.total} mastered
             </span>
           </div>
-          {h.topics.map((t) => (
-            <button
-              className="topicrow"
-              key={t.id}
-              onClick={() => start({ mode: "topic", topic: t.id })}
-            >
-              <span>
-                {t.name}
-                <small>
-                  {t.mastered} / {t.total}
-                  {!t.seen ? " · New" : ""}
-                </small>
-              </span>
-              <Track n={t.mastered} d={t.total} />
-              <span className="pct">{percent(t.mastered, t.total)}%</span>
-            </button>
-          ))}
+          {h.topics
+            .filter((t) => !t.collection)
+            .map((t) => (
+              <button
+                className="topicrow"
+                key={t.id}
+                onClick={() => start({ mode: "topic", topic: t.id })}
+              >
+                <span>
+                  {t.name}
+                  <small>
+                    {t.mastered} / {t.total}
+                    {!t.seen ? " · New" : ""}
+                  </small>
+                </span>
+                <Track n={t.mastered} d={t.total} />
+                <span className="pct">{percent(t.mastered, t.total)}%</span>
+              </button>
+            ))}
           {!z.total && <p>No questions available yet.</p>}
         </section>
         <div className="rightcol">
@@ -560,8 +564,53 @@ export function Dashboard(c: Controls) {
 export function Practice({ home: h, start, resume }: Controls) {
   const [n, setN] = useState(10),
     { total } = totals(h);
+  const sets = h.topics.filter((t) => t.collection);
+  const collections = [...new Set(sets.map((t) => t.collection))];
   return (
     <>
+      {collections.map((collection) => (
+        <section
+          className="card collection"
+          key={collection}
+          aria-label={collection ?? undefined}
+        >
+          <h3 lang="kk">{collection}</h3>
+          <div className="set-list">
+            {sets
+              .filter((t) => t.collection === collection)
+              .map((t) => {
+                const doc = t.name.toLowerCase().endsWith(".docx");
+                const Icon = doc ? FileText : Images;
+                const saved = h.open.find(
+                  (s) => s.mode === "topic" && s.title === t.name,
+                );
+                return (
+                  <button
+                    type="button"
+                    className="set-item"
+                    key={t.id}
+                    onClick={() =>
+                      saved
+                        ? resume(saved.id)
+                        : start({ mode: "topic", topic: t.id })
+                    }
+                  >
+                    <Icon aria-hidden="true" size={20} />
+                    <span>
+                      <b>{t.name}</b>
+                      <span className="small">
+                        {t.total} questions · {t.mastered} mastered
+                      </span>
+                    </span>
+                    <strong>
+                      {saved ? "Resume" : "Start"} <ArrowRight size={15} />
+                    </strong>
+                  </button>
+                );
+              })}
+          </div>
+        </section>
+      ))}
       <section className="card mixed">
         <div>
           <h3>Mixed practice</h3>
@@ -610,23 +659,25 @@ export function Practice({ home: h, start, resume }: Controls) {
         </section>
       )}
       <div className="practicegrid">
-        {h.topics.map((t: Topic) => (
-          <section key={t.id} className="card">
-            <span className="eyebrow">Lecture {t.lecture}</span>
-            <h3>{t.name}</h3>
-            <Track n={t.mastered} d={t.total} />
-            <p className="small">
-              {t.total} questions · {percent(t.mastered, t.total)}% mastered ·{" "}
-              {t.total - t.mastered} remaining
-            </p>
-            <button
-              className="btn secondary"
-              onClick={() => start({ mode: "topic", topic: t.id })}
-            >
-              Practise topic <ArrowRight />
-            </button>
-          </section>
-        ))}
+        {h.topics
+          .filter((t) => !t.collection)
+          .map((t: Topic) => (
+            <section key={t.id} className="card">
+              <span className="eyebrow">Lecture {t.lecture}</span>
+              <h3>{t.name}</h3>
+              <Track n={t.mastered} d={t.total} />
+              <p className="small">
+                {t.total} questions · {percent(t.mastered, t.total)}% mastered ·{" "}
+                {t.total - t.mastered} remaining
+              </p>
+              <button
+                className="btn secondary"
+                onClick={() => start({ mode: "topic", topic: t.id })}
+              >
+                Practise topic <ArrowRight />
+              </button>
+            </section>
+          ))}
       </div>
     </>
   );
@@ -881,7 +932,12 @@ function QuizCard({ s, submit, next, exit, retry, jump, results }: QuizProps) {
               {kk && f.explanationKk ? f.explanationKk : f.explanation}
             </span>
             <p className="small">
-              {f.source} · {f.source.endsWith(".pdf") ? "Page" : "Slide"}{" "}
+              {f.source} ·{" "}
+              {/\.(docx|jpg)$/i.test(f.source)
+                ? "Question"
+                : f.source.endsWith(".pdf")
+                  ? "Page"
+                  : "Slide"}{" "}
               {f.page}
             </p>
             <div className="small">
