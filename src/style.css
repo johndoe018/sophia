@@ -209,6 +209,46 @@ input {
 .rank-choice.appearance {
   margin: 14px 0 16px;
 }
+.hint-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+  margin: 16px 0 18px;
+}
+.hint-setting .small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 450;
+  line-height: 1.45;
+}
+.editor .hint-setting input[role="switch"] {
+  appearance: none;
+  cursor: pointer;
+  flex: none;
+  margin: 0;
+  width: 44px;
+  min-height: 26px;
+  border-radius: 20px;
+  padding: 3px;
+  background: var(--muted);
+  border: 0;
+}
+.hint-setting input::before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface, white);
+}
+.editor .hint-setting input[role="switch"]:checked {
+  background: var(--ink);
+}
+.hint-setting input:checked::before {
+  transform: translateX(18px);
+}
 .rank-choice > div {
   display: flex;
   gap: 4px;
@@ -476,6 +516,15 @@ input {
 }
 .option:disabled {
   opacity: 1;
+}
+.option.hint {
+  background: #e6e6e6;
+  border-color: #a0a0a0;
+  color: var(--ink);
+  font-weight: 650;
+}
+.option.hint .letter {
+  background: #cfcfcf;
 }
 .question {
   line-height: 1.55;

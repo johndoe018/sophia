@@ -135,6 +135,9 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   await sweep(page, "home");
   await page.locator(".sidefoot").click();
   await expect(visibilityChoice(page, "Light")).toBeChecked();
+  const hints = page.getByRole("switch", { name: "Highlight correct answers" });
+  await expect(hints).toBeChecked();
+  await hints.uncheck();
   await visibilityChoice(page, "Dark").check();
   await expectTheme(page, "dark");
   await page.keyboard.press("Escape");
@@ -142,6 +145,7 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   expect((await rpc(users[0], "home")).theme).toBe("light");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator(".mobilebrand button").click();
+  await expect(hints).toBeChecked();
   await visibilityChoice(page, "Dark").check();
   await sweep(page, "dark-profile");
   await page.getByText("Save changes").click();
@@ -161,6 +165,35 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   });
   expect([4, 5]).toContain(initial.options.length);
   await expect(page.locator(".option")).toHaveCount(initial.options.length);
+  const hint = page.locator(".option.hint");
+  await expect(hint).toHaveCount(1);
+  await expect(hint).toBeEnabled();
+  await expect(hint).toHaveCSS("background-color", "rgb(65, 65, 65)");
+  await expect(page.locator(".question h2")).toHaveCSS(
+    "color",
+    "rgb(246, 246, 245)",
+  );
+  await expect(hint.locator("span[lang]")).toHaveText(
+    initial.options.find((o) => o.id === keys.get(initial.question)).label,
+  );
+  await sweep(page, "dark-hint");
+  await page.locator(".sidefoot").click();
+  await hints.uncheck();
+  await page.getByText("Save changes").click();
+  await expect(page.locator("dialog")).toHaveCount(0);
+  await expect(hint).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".question h2")).toHaveText(initial.prompt);
+  await expect(hint).toHaveCount(0);
+  await expect(page.locator(".option:enabled")).toHaveCount(
+    initial.options.length,
+  );
+  await page.locator(".sidefoot").click();
+  await expect(hints).not.toBeChecked();
+  await hints.check();
+  await page.getByText("Save changes").click();
+  await expect(hint).toHaveCount(1);
+  expect((await rpc(users[0], "home")).attempts).toBe(0);
   await expect(page.locator(".question-language")).toHaveCount(
     initial.promptKk ? 1 : 0,
   );
@@ -187,6 +220,7 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   await expect(page.getByRole("alert")).toBeVisible();
   expect((await read()).feedback).toBeNull();
   await pick(false);
+  await expect(hint).toHaveCount(0);
   await sweep(page, "feedback");
   await page.reload();
   await expect(page.locator(".wrong")).toHaveCount(1);
@@ -216,6 +250,17 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   await page.locator(".qfoot .btn").click();
   await expect(page.locator(".summary h2")).toHaveText("9 / 10");
   await sweep(page, "summary");
+  await page
+    .getByRole("button", { name: "Review answers", exact: true })
+    .click();
+  await expect(page.locator(".step")).toHaveText("1 / 10");
+  await expect(page.locator(".option.wrong")).toBeVisible();
+  await expect(page.locator(".option:enabled")).toHaveCount(0);
+  await page.locator(".number-strip .question-number").nth(6).click();
+  await expect(page.locator(".step")).toHaveText("7 / 10");
+  await sweep(page, "review-numbers");
+  await page.getByRole("button", { name: "Back to results" }).click();
+  await expect(page.locator(".summary h2")).toHaveText("9 / 10");
   await page.getByText("Retry incorrect answers").click();
   await expect(page.locator(".step")).toHaveText("1 / 1");
   await pick(true);
@@ -386,6 +431,81 @@ test("study group flows with simulated auth and PostgreSQL", async ({
   expect(errors).toEqual([]);
 });
 
+test("jump to unanswered cards, browse the full list and resume at the saved number", async ({
+  page,
+}) => {
+  const uid = randomUUID();
+  await pool.query("insert into auth.users(id) values ($1)", [uid]);
+  await rpc(uid, "join", { name: "Navigation tester", code, listed: false });
+  const quiz = await rpc(uid, "start", {
+    session: randomUUID(),
+    mode: "mixed",
+    length: 0,
+  });
+  const { errors } = await client(page, uid);
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  const step = page.locator(".step"),
+    total = quiz.total;
+  const strip = page.locator(".number-strip .question-number");
+  const map = page.getByRole("dialog", { name: "All questions" });
+  const open = page.getByRole("button", { name: "All questions" });
+  await expect(step).toHaveText("1 / " + total);
+  await expect(page.locator(".option.hint")).toHaveCSS(
+    "background-color",
+    "rgb(230, 230, 230)",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await strip.nth(2).click();
+  await expect(step).toHaveText("3 / " + total);
+  await expect(page.locator(".feedback")).toHaveCount(0);
+  await page.locator(".option").first().click();
+  await expect(page.locator(".feedback")).toBeVisible();
+  await strip.first().click();
+  await expect(step).toHaveText("1 / " + total);
+  await expect(page.locator(".question h2")).toHaveText(quiz.prompt);
+  await expect(page.locator(".feedback")).toHaveCount(0);
+  await page.locator(".option").nth(1).click();
+  await expect(page.locator(".feedback")).toBeVisible();
+  await page.locator(".qfoot .btn").click();
+  await expect(step).toHaveText("2 / " + total);
+  await sweep(page, "question-rail");
+  await page.setViewportSize({ width: 320, height: 680 });
+  await open.click();
+  await expect(map).toBeVisible();
+  await expect(map.locator(".question-number")).toHaveCount(total);
+  await expect(map.locator(".map-counts")).toContainText(
+    total - 2 + " unanswered",
+  );
+  await sweep(page, "question-grid");
+  await page.setViewportSize({ width: 320, height: 680 });
+  if (total > 40) {
+    await map.getByLabel("Question number").fill(String(total));
+    await map.getByRole("button", { name: "Go", exact: true }).click();
+  } else {
+    await map.locator(".question-number").last().click();
+  }
+  await expect(map).toHaveCount(0);
+  await expect(step).toHaveText(total + " / " + total);
+  await expect(strip.last()).toBeInViewport({ ratio: 0.96 });
+  await page.reload();
+  await expect(step).toHaveText(total + " / " + total);
+  await expect(page.locator(".feedback")).toHaveCount(0);
+  await page.locator(".option").first().click();
+  await expect(page.locator(".feedback")).toBeVisible();
+  await expect(page.locator(".qfoot .btn")).toHaveText("Next unanswered");
+  await sweep(page, "last-answered");
+  await page.locator(".qfoot .btn").click();
+  await expect(step).toHaveText("2 / " + total);
+  await open.click();
+  await map.locator(".question-number").nth(2).click();
+  await expect(step).toHaveText("3 / " + total);
+  await expect(page.locator(".option:enabled")).toHaveCount(0);
+  await open.click();
+  await page.keyboard.press("Escape");
+  await expect(map).toHaveCount(0);
+  expect((await rpc(uid, "home")).attempts).toBe(3);
+  expect(errors).toEqual([]);
+});
 test("English and Kazakh share one shuffled answer, then the next card starts in English", async ({
   page,
 }) => {
@@ -438,8 +558,14 @@ test("English and Kazakh share one shuffled answer, then the next card starts in
   const heading = page.locator(".question h2");
   await expect(heading).toHaveText(q.prompt);
   await expect(page.locator(".letter")).toHaveText(Array.from("ABCDE"));
+  const highlighted = page.locator(".option.hint span[lang]");
+  const expected = q.options.find(
+    (o) => o.id === pack.questions.find((r) => r.id === q.question).answer,
+  );
+  await expect(highlighted).toHaveText(expected.label);
   await language.click();
   await expect(heading).toHaveText(q.promptKk);
+  await expect(highlighted).toHaveText(expected.labelKk);
   await expect(labels).toHaveText(q.options.map((o) => o.labelKk));
   await expect(page.locator(".qfoot .btn")).toContainText("Next question");
   await sweep(page, "kazakh");
@@ -467,6 +593,25 @@ test("English and Kazakh share one shuffled answer, then the next card starts in
   const next = await read();
   await expect(heading).toHaveText(next.prompt);
   await expect(language).toHaveText("ҚАЗ");
+  const strip = page.locator(".number-strip .question-number");
+  await strip.first().click();
+  await expect(heading).toHaveText(q.prompt);
+  await expect(strip.first()).toHaveAttribute("aria-current", "step");
+  await expect(page.locator(".option:disabled")).toHaveCount(5);
+  await expect(page.locator(".explanation")).toHaveText(
+    sent.feedback.explanation,
+  );
+  await language.click();
+  await expect(page.locator(".explanation")).toHaveText(
+    sent.feedback.explanationKk,
+  );
+  await page.getByRole("button", { name: "Next numbered question" }).click();
+  await expect(heading).toHaveText(next.prompt);
+  await expect(language).toHaveText("ҚАЗ");
+  await page.reload();
+  await expect(heading).toHaveText(next.prompt);
+  await page.getByRole("button", { name: "Previous question" }).click();
+  await expect(heading).toHaveText(q.prompt);
   expect((await rpc(uid, "home")).attempts).toBe(1);
   expect(errors).toEqual([]);
 });

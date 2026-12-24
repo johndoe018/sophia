@@ -317,6 +317,17 @@ function Study() {
       setSession(s);
     });
   const resume = (id: string) => go("quiz/" + id);
+  function jump(position: number) {
+    if (!session || (!session.finished && session.pos === position)) return;
+    return run(async () => {
+      const result = await call<Session>("jump", {
+        session: session.id,
+        question: session.finished ? undefined : session.question,
+        position,
+      });
+      setSession(result);
+    });
+  }
   const controls = { home, start, go, resume, edit };
   const menu = (mobile: boolean) => (
     <nav aria-label="Main" className={mobile ? "bottomnav" : "nav"}>
@@ -399,11 +410,20 @@ function Study() {
           {session ? (
             <Quiz
               s={session}
+              jump={jump}
+              results={() =>
+                run(async () => {
+                  setSession(
+                    await call<Session>("read", { session: session.id }),
+                  );
+                })
+              }
               exit={() => go("dashboard")}
               retry={() => start({ mode: "retry", previous: session.id })}
               submit={(option) =>
                 run(async () => {
-                  if (session.finished || session.feedback) return;
+                  if (session.finished || session.reviewing || session.feedback)
+                    return;
                   const result = await call<Session>("answer", {
                     session: session.id,
                     question: session.question,

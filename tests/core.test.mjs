@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { focus, percent, totals } from "../src/model.ts";
+import { focus, percent, totals, nextUnanswered } from "../src/model.ts";
 import { validate } from "../scripts/bank.mjs";
 const topics = [
   { lecture: 1, seen: 0, total: 10, review: 0, mastered: 0 },
@@ -90,4 +90,13 @@ test("five-choice imports require a complete and distinct translation", () => {
     },
   ])
     assert.throws(() => check({ ...translated, ...patch }));
+});
+
+test("numeric navigation skips attempted cards and wraps around gaps", () => {
+  const marks = [null, true, false, null];
+  assert.equal(nextUnanswered({ marks, pos: 2 }), 4);
+  assert.equal(nextUnanswered({ marks, pos: 4 }), 1);
+  assert.equal(nextUnanswered({ marks: [true, null, false], pos: 2 }), null);
+  assert.equal(nextUnanswered({ marks: [false, true], pos: 1 }), null);
+  assert.equal(nextUnanswered({ marks: [null], pos: 1 }), null);
 });

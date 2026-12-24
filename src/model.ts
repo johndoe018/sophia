@@ -28,6 +28,7 @@ export type Profile = {
   listed: boolean;
   group: string;
   theme: Theme;
+  highlightAnswers: boolean;
 };
 export type Saved = {
   id: string;
@@ -78,6 +79,9 @@ export type Feedback = {
 };
 export type Question = Saved & {
   finished: false;
+  reviewing: boolean;
+  marks: (boolean | null)[];
+  hintPosition: number | null;
   question: string;
   prompt: string;
   promptKk?: string | null;
@@ -95,6 +99,17 @@ export type Summary = {
   xp: number;
 };
 export type Session = Question | Summary;
+// One-based positions in the assigned, shuffled order. Wrap around skipped items.
+export function nextUnanswered({
+  marks,
+  pos,
+}: Pick<Question, "marks" | "pos">) {
+  for (let i = 0; i < marks.length - 1; i++) {
+    const at = (pos + i) % marks.length;
+    if (marks[at] === null) return at + 1;
+  }
+  return null;
+}
 export type Setup = {
   mode: "mixed" | "topic" | "review" | "retry";
   topic?: string;

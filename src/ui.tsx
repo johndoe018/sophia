@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { applyTheme, type Theme } from "./theme";
+import { QuestionNav } from "./QuestionNav";
 import {
   ArrowRight,
   CheckCircle2,
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 import {
   percent,
+  nextUnanswered,
   focus,
   totals,
   type Home,
@@ -179,11 +181,15 @@ export function Editor({
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
+          const highlightAnswers = f.has("highlightAnswers");
           save({
             name: f.get("name"),
             code: f.get("code"),
             listed: f.get("listed") === "show",
             ...(profile && theme !== profile.theme ? { theme } : {}),
+            ...(profile && highlightAnswers !== profile.highlightAnswers
+              ? { highlightAnswers }
+              : {}),
           });
         }}
       >
@@ -238,6 +244,25 @@ export function Editor({
               </label>
             </div>
           </fieldset>
+        )}
+        {profile && (
+          <label className="hint-setting">
+            <span>
+              Highlight correct answers
+              <span className="small" id="hint-help">
+                Show the correct option in gray before you answer.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              name="highlightAnswers"
+              aria-label="Highlight correct answers"
+              aria-describedby="hint-help"
+              defaultChecked={profile.highlightAnswers}
+              disabled={busy}
+            />
+          </label>
         )}
         <fieldset className="rank-choice">
           <legend>Nickname and score on the group leaderboard</legend>
@@ -707,6 +732,8 @@ export function Mistakes({
 }
 type QuizProps = {
   s: Session;
+  jump: (position: number) => void;
+  results: () => void;
   submit: (v: string) => void;
   next: () => void;
   exit: () => void;
@@ -719,7 +746,7 @@ export function Quiz(props: QuizProps) {
     <QuizCard key={s.id + ":" + (s.finished ? "end" : s.pos)} {...props} />
   );
 }
-function QuizCard({ s, submit, next, exit, retry }: QuizProps) {
+function QuizCard({ s, submit, next, exit, retry, jump, results }: QuizProps) {
   const [translated, setTranslated] = useState(false);
   const ref = useRef<HTMLHeadingElement>(null),
     step = s.finished ? 0 : s.pos;
@@ -754,6 +781,9 @@ function QuizCard({ s, submit, next, exit, retry }: QuizProps) {
           <button className="btn" onClick={exit}>
             Back to dashboard
           </button>
+          <button className="btn secondary" onClick={() => jump(1)}>
+            Review answers
+          </button>
           {s.total > s.correct && (
             <button className="btn secondary" onClick={retry}>
               <RotateCcw /> Retry incorrect answers
@@ -763,6 +793,9 @@ function QuizCard({ s, submit, next, exit, retry }: QuizProps) {
       </section>
     );
   const f = s.feedback;
+  const upcoming = nextUnanswered(s);
+  const answered = s.marks.filter((mark) => mark !== null).length;
+  const complete = answered === s.total;
   const bilingual =
     !!s.promptKk?.trim() && s.options.every((o) => o.labelKk?.trim());
   const kk = bilingual && translated;
@@ -771,6 +804,7 @@ function QuizCard({ s, submit, next, exit, retry }: QuizProps) {
   const correctOption = f && s.options.find((o) => o.id === f.right);
   return (
     <section className="card quizwrap question">
+      <QuestionNav marks={s.marks} pos={s.pos} jump={jump} />
       <div className="sectionhead">
         <span className="eyebrow">{s.topic}</span>
         <div className="card-tools">
@@ -795,18 +829,23 @@ function QuizCard({ s, submit, next, exit, retry }: QuizProps) {
           )}
         </div>
       </div>
-      <Track n={s.pos} d={s.total} />
+      <Track n={answered} d={s.total} />
       <h2 ref={ref} tabIndex={-1} lang={lang} aria-live="polite">
         {kk ? s.promptKk : s.prompt}
       </h2>
       {s.options.map((o, i) => {
-        const good = f?.right === o.id,
+        const hint = !f && s.hintPosition === i + 1,
+          good = f?.right === o.id,
           bad = !good && f?.selected === o.id;
         return (
           <button
-            className={"option " + (good ? "correct" : bad ? "wrong" : "")}
+            className={
+              "option " +
+              (hint ? "hint" : good ? "correct" : bad ? "wrong" : "")
+            }
+            aria-description={hint ? "Correct answer" : undefined}
             key={o.id}
-            disabled={!!f}
+            disabled={s.reviewing || !!f}
             onClick={() => submit(o.id)}
           >
             <span className="letter">{"ABCDE"[i]}</span>
@@ -855,15 +894,36 @@ function QuizCard({ s, submit, next, exit, retry }: QuizProps) {
           </div>
         )}
       </div>
-      <div className="qfoot">
-        <button className="linkbtn" onClick={exit}>
-          Exit session
-        </button>
-        <button className="btn" disabled={!f} onClick={next}>
-          {s.pos === s.total ? "Finish session" : "Next question"}{" "}
-          <ArrowRight />
-        </button>
-      </div>
+      {s.reviewing ? (
+        <div className="qfoot">
+          <button className="linkbtn" onClick={results}>
+            Back to results
+          </button>
+          {s.pos < s.total && (
+            <button className="btn" onClick={() => jump(s.pos + 1)}>
+              Next question <ArrowRight />
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="qfoot">
+          <button className="linkbtn" onClick={exit}>
+            Exit session
+          </button>
+          <button
+            className="btn"
+            disabled={!f && upcoming === null}
+            onClick={() => (f ? next() : upcoming !== null && jump(upcoming))}
+          >
+            {complete || upcoming === null
+              ? "Finish session"
+              : upcoming === s.pos + 1
+                ? "Next question"
+                : "Next unanswered"}{" "}
+            <ArrowRight />
+          </button>
+        </div>
+      )}
     </section>
   );
 }

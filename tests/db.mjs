@@ -40,6 +40,16 @@ try {
   let h = await ask("home");
   a.equal(h.theme, "light");
   const preferences = { name: h.name, listed: h.listed };
+  a.equal(h.highlightAnswers, true);
+  a(!JSON.stringify(h.rankings).includes("highlightAnswers"));
+  await ask("edit", { ...preferences, highlightAnswers: false, uid: v });
+  a.equal((await rpc(v, "home")).highlightAnswers, true);
+  for (const bad of ["false", 1, null]) {
+    await a.rejects(
+      ask("edit", { ...preferences, highlightAnswers: bad }),
+      /highlight correct answers/,
+    );
+  }
   await ask("edit", { ...preferences, theme: "dark", uid: v });
   a.equal((await ask("home")).theme, "dark");
   a.equal((await rpc(v, "home")).theme, "light");
@@ -52,6 +62,7 @@ try {
   a.equal((await ask("home")).theme, "dark");
   await ask("edit", { ...preferences, theme: "light" });
   a.equal((await ask("home")).theme, "light");
+  a.equal((await ask("home")).highlightAnswers, false);
   console.log(
     "PASS account-specific themes, default, validation and older clients",
   );
@@ -152,6 +163,17 @@ try {
     first = s;
   a.equal(s.total, 10);
   a.equal(s.feedback, null);
+  a.equal(s.hintPosition, null);
+  a.deepEqual(await ask("read", { session: s.id, highlightAnswers: true }), s);
+  await ask("edit", { ...preferences, highlightAnswers: true });
+  const hinted = await ask("read", { session: s.id });
+  a.equal(hinted.options[hinted.hintPosition - 1].id, keys.get(s.question));
+  a.deepEqual({ ...hinted, hintPosition: null }, s);
+  a.equal((await ask("home")).attempts, 0);
+  await ask("edit", { ...preferences, highlightAnswers: false });
+  console.log(
+    "PASS optional shuffled hints, saved per account, no implicit answer",
+  );
   a(!JSON.stringify(s).includes("explanation"));
   await a.rejects(rpc(v, "read", { session: s.id }), /unavailable/);
   await a.rejects(rpc(v, "answer", args(s, true)), /unavailable/);
@@ -165,6 +187,7 @@ try {
     Array.from({ length: 5 }, () => answer(s, false)),
   );
   for (const r of results) {
+    a.equal(r.hintPosition, null);
     a.equal(r.feedback.right, keys.get(s.question));
     a.equal(r.feedback.xp, 0);
   }
@@ -299,6 +322,88 @@ try {
   a.equal((await ask("admin")).remaining, 0);
   console.log(
     "PASS owner access, group totals, activity cutoff and topic privacy",
+  );
+
+  // An independent fixture student in a separate group opens a session.
+  const nav = (action, payload) => rpc(w, action, payload);
+  const active = await nav("start", {
+    session: randomUUID(),
+    mode: "mixed",
+    length: 10,
+  });
+  const goto = (q, position) =>
+    nav("jump", { session: q.id, question: q.question, position });
+  const respond = (q, ok) => nav("answer", args(q, ok));
+  const advance = (q) => nav("next", { session: q.id, question: q.question });
+  a.deepEqual(active.marks, Array(10).fill(null));
+  for (const invalid of [
+    null,
+    0,
+    11,
+    -1,
+    1.5,
+    "not a position",
+    999999999999999,
+  ])
+    await a.rejects(goto(active, invalid), /Choose a question/);
+  await a.rejects(
+    ask("jump", { session: active.id, question: active.question, position: 1 }),
+    /unavailable/,
+  );
+  const last = await goto(active, 10);
+  a.equal(last.pos, 10);
+  a.deepEqual(last, await nav("read", { session: active.id }));
+  a.equal(last.feedback, null);
+  a.equal(last.options[last.hintPosition - 1].id, keys.get(last.question));
+  a(!JSON.stringify(last).includes("explanation"));
+  await a.rejects(goto(active, 3), /moved/);
+  const saved = await respond(last, false);
+  a.equal(saved.hintPosition, null);
+  a.deepEqual(saved.marks, [...Array(9).fill(null), false]);
+  const firstCard = await advance(saved);
+  a.equal(firstCard.pos, 1);
+  a(!firstCard.finished);
+  a.deepEqual(firstCard.options, active.options);
+  a.equal(firstCard.feedback, null);
+  a(!JSON.stringify(firstCard).includes("right"));
+  const one = await respond(firstCard, true);
+  const beforeReview = await nav("home");
+  const earlier = await goto(one, 10);
+  a.deepEqual(earlier.feedback, saved.feedback);
+  a.deepEqual(earlier.options, saved.options);
+  a.deepEqual((await respond(earlier, true)).feedback, saved.feedback);
+  const back = await goto(earlier, 1);
+  a.deepEqual(back.feedback, one.feedback);
+  a.deepEqual(await nav("home"), beforeReview);
+  let cursor = await advance(back);
+  for (let i = 2; i <= 9; i++) {
+    a.equal(cursor.pos, i);
+    cursor = await advance(await respond(cursor, true));
+  }
+  a.equal(cursor.finished, true);
+  a.equal(cursor.correct, 9);
+  const finishedHome = await nav("home");
+  const reviewCard = await goto(cursor, 10);
+  a.equal(reviewCard.reviewing, true);
+  a.equal(reviewCard.hintPosition, null);
+  a.deepEqual(reviewCard.feedback, saved.feedback);
+  a.deepEqual(reviewCard.options, saved.options);
+  a.deepEqual(await nav("read", { session: active.id }), cursor);
+  a.deepEqual(await nav("home"), finishedHome);
+  await a.rejects(
+    ask("jump", { session: active.id, position: 10 }),
+    /unavailable/,
+  );
+  a.equal(
+    (
+      await pool.query(
+        "select has_function_privilege('authenticated','private.quiz_card(uuid,uuid,integer)','execute') as exposed",
+      )
+    ).rows[0].exposed,
+    false,
+  );
+  console.log(
+    "PASS jumps, ownership, stale tabs, wraparound, exactly one answer, read-only results",
   );
   await ask("delete", { confirm: true });
   await a.rejects(ask("home"), /Sign in/);

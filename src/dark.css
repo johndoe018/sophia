@@ -137,6 +137,9 @@
 :root[data-theme="dark"] .member-list thead th {
   background: #25262a;
 }
+:root[data-theme="dark"] .question h2 {
+  color: #f6f6f5;
+}
 :root[data-theme="dark"] .option {
   background: #1e1f22;
   color: var(--ink);
@@ -145,6 +148,15 @@
 :root[data-theme="dark"] .option .letter {
   background: #303135;
   color: #e4e5e6;
+}
+:root[data-theme="dark"] .option.hint {
+  background: #414141;
+  border-color: #808080;
+  color: #fff;
+}
+:root[data-theme="dark"] .option.hint .letter {
+  background: #595959;
+  color: #fff;
 }
 :root[data-theme="dark"] .option.correct {
   background: #19352c;
@@ -191,7 +203,7 @@
     inset 0 0 0 1px #ffffff14,
     0 1px 4px #0004;
 }
-:root[data-theme="dark"] input:not([type="radio"]),
+:root[data-theme="dark"] input:not([type="radio"], [type="checkbox"]),
 :root[data-theme="dark"] select,
 :root[data-theme="dark"] .member-tools select {
   background: #151619;

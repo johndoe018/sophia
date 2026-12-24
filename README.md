@@ -19,13 +19,15 @@ Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` before d
 
 1. A verified account exchanges a valid group invitation for membership. The join form preselects Show for the nickname and score on the group leaderboard. New members can select Hide before joining. The profile form opens with the saved choice. Members can change their nickname or visibility, log out or permanently delete their account through their avatar.
 2. Each session stores a unique question list and shuffled option IDs. Mixed practice prioritises unmastered items. A topic session covers the whole topic. Resume an open session from Dashboard or Practice.
-3. The server commits an answer once and returns feedback only for that question. A repeated request returns saved state. Use Next after reading the explanation and source. If a network failure hides the result, refresh saved state.
+3. Jump to any number in the top row or open **All questions** for the full grid. You can skip ahead and return to a gap. The progress bar counts answered cards. The server records an answer once and returns feedback only for that question. Reopening it shows the original answer and explanation. **Next unanswered** wraps around skipped items. Answer every question to finish, then select **Review answers** to revisit the session. If a network failure hides a result, refresh saved state.
 4. The first correct answer to a new question masters it. A miss resets recovery. One subsequent correct answer moves the question to Learning. To finish, answer correctly in a separate mistake review or retry. A further miss restarts recovery.
 5. First correct earns 10 XP once. Completed recovery earns 15 XP once. A repeat cycle earns nothing further. All-time ranking uses XP, current mastery, account creation time and a stable internal identifier. Other users see nickname, rank, XP and mastery only. The group goal counts each member’s first mastery of each question once, including private members. Deleting an account removes its contribution.
 
 ## Appearance
 
 New accounts start in Light. Open **Your profile → Appearance** to preview Light or Dark. Closing the dialog without saving discards the preview. **Save changes** stores the choice with the account so other devices pick it up when the profile loads. The browser also remembers the last saved palette for the sign-in and loading screens.
+
+**Your profile → Highlight correct answers** starts on for all accounts. A gray row identifies the correct choice before a student answers. Turn it off and select **Save changes** to practise without hints. Switching between English and Kazakh preserves the highlighted choice. Displaying a hint or changing questions never submits an answer. Both study settings use the same XP and mastery rules.
 
 ## Owner dashboard
 
@@ -37,6 +39,6 @@ On a new installation, access starts disabled. Once the owner joins, independent
 
 ## Privacy boundary
 
-Only the invoker function `public.study` is exposed. It calls an authenticated dispatcher with a fixed search path. All app tables live in the unexposed `private` schema with row security, revoked client grants and no direct client writes. Answer keys, invite digests and XP awards stay in PostgreSQL. Never expose the private schema through the Data API. Every group on one installation shares its course catalogue. Use separate projects for unrelated courses.
+Only the invoker function `public.study` is exposed. It calls an authenticated dispatcher with a fixed search path. All app tables live in the unexposed `private` schema with row security, revoked client grants and no direct client writes. PostgreSQL checks answers and awards XP. With hints on, a member receives the correct choice’s position for the current card in their own session. With hints off, the server withholds that position. Explanations become available after submission. The numbered list receives only the result or unanswered status for each question. Never expose the private schema through the Data API. Every group on one installation shares its course catalogue. Use separate projects for unrelated courses.
 
 Keep personal credentials, OAuth secrets, administrator keys, invite files, question imports and all course material outside version control. The public source contains no student accounts or lecture bank. No runtime AI service is used.
